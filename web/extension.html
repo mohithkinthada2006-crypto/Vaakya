@@ -91,6 +91,90 @@
       color: var(--text-muted);
       font-style: italic;
     }
+
+    /* Mock WhatsApp Chat Box */
+    .mock-chat-container {
+      background: #efeae2;
+      border: 2px solid #cbd5e1;
+      border-radius: var(--border-radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sent-messages-box {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      min-height: 100px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 12px;
+    }
+    .sent-messages-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sent-message-bubble {
+      background: #d9fdd3;
+      align-self: flex-end;
+      padding: 6px 12px;
+      border-radius: 8px 8px 0 8px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+      font-size: 14px;
+      color: #111827;
+      word-break: break-word;
+    }
+    .mock-chat-footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f0f2f5;
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+    .chat-input-box {
+      flex: 1;
+      min-height: 44px;
+      max-height: 120px;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 10px 14px;
+      border: 1px solid #d1d5db;
+      font-size: 15px;
+      outline: none;
+    }
+    .chat-input-box:focus {
+      border-color: #00a884;
+    }
+    .chat-input-box:empty:before {
+      content: attr(placeholder);
+      color: var(--text-muted);
+    }
+    .btn-chat-send {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: #00a884;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+      transition: background 0.15s;
+    }
+    .btn-chat-send:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    /* Simulation Bar */
     .sim-bar {
       background: #eff6ff;
       border: 2px solid #93c5fd;
@@ -140,7 +224,7 @@
       <section class="card">
         <h2 class="section-title">Interactive Test Area</h2>
         <p class="section-desc">
-          Click any field below, turn ON dictation with <span class="code-pill">Alt+Shift+V</span> (or the extension popup), and speak! Or use the simulator below to test without a microphone.
+          Click any field below, turn ON dictation with <span class="code-pill">Alt+Shift+V</span> (or the extension popup), and speak! Or use the simulation buttons below to test speech insertion and the "send" command.
         </p>
 
         <div class="test-area-grid">
@@ -159,34 +243,69 @@
               <label for="test-textarea" class="test-box-title">2. Multi-Line Textarea (&lt;textarea&gt;)</label>
               <button type="button" id="btn-clear-textarea" class="btn-clear-test">Clear</button>
             </div>
-            <textarea id="test-textarea" class="text-input" rows="4" style="width: 100%;" placeholder="Click here to focus and speak a longer message..."></textarea>
+            <textarea id="test-textarea" class="text-input" rows="3" style="width: 100%;" placeholder="Click here to focus and speak a longer message..."></textarea>
           </div>
 
           <!-- Box 3: Contenteditable Rich Div -->
           <div class="test-box-card">
             <div class="test-box-header">
-              <span class="test-box-title">3. Rich Contenteditable Div (WhatsApp Web & Gmail style)</span>
+              <span class="test-box-title">3. Rich Contenteditable Div (General editor)</span>
               <button type="button" id="btn-clear-editable" class="btn-clear-test">Clear</button>
             </div>
-            <div id="test-editable" class="test-editable-div" contenteditable="true" role="textbox" aria-multiline="true" placeholder="Click here to focus (acts like WhatsApp Web chat box)..."></div>
+            <div id="test-editable" class="test-editable-div" contenteditable="true" role="textbox" aria-multiline="true" placeholder="Click here to focus..."></div>
+          </div>
+
+          <!-- Box 4: Mock WhatsApp Chat Box -->
+          <div class="test-box-card">
+            <div class="test-box-header">
+              <span class="test-box-title">4. Mock WhatsApp Chat Box (with disabled-when-empty Send button)</span>
+              <button type="button" id="btn-clear-chat" class="btn-clear-test">Clear Chat</button>
+            </div>
+            <div class="mock-chat-container">
+              <!-- Sent messages list -->
+              <div class="sent-messages-box">
+                <ul id="sent-messages" class="sent-messages-list">
+                  <li style="color: #64748b; font-size: 13px; font-style: italic;">Messages sent with the "Send" button or voice command will appear here...</li>
+                </ul>
+              </div>
+              <!-- Mock Footer matching WhatsApp Web structure -->
+              <footer class="mock-chat-footer">
+                <div id="chat-input" class="chat-input-box" contenteditable="true" role="textbox" aria-multiline="true" placeholder="Type or speak a message..."></div>
+                <button type="button" id="chat-send-btn" class="btn-chat-send" aria-label="Send" title="Send message" disabled>
+                  <span data-icon="send">➤</span>
+                </button>
+              </footer>
+            </div>
           </div>
         </div>
 
-        <!-- Simulation bar -->
+        <!-- Simulation Bar -->
         <div class="sim-bar">
-          <strong>🧪 Speech Simulator (Test without Microphone):</strong>
+          <strong>🧪 Speech Simulator (Fires CustomEvent "vaakya-test-insert"):</strong>
           <p style="font-size: 14px; margin-top: 4px; color: var(--text-secondary);">
-            First click into any test box above, then click a button below to simulate recognized speech.
+            Click into the mock chat box (or any test box above) first, then click any simulation button below:
           </p>
           <div class="sim-buttons-row">
-            <button type="button" class="btn-primary btn-sim" data-text="నేను రైతుని, 62 ఏళ్ళు">
-              🗣️ Simulate: "నేను రైతుని, 62 ఏళ్ళు" (Telugu)
+            <button type="button" class="btn-primary btn-sim" data-text="నమస్తే మీరు ఎలా ఉన్నారు">
+              🗣️ Simulate Telugu speech ("నమస్తే మీరు ఎలా ఉన్నారు")
             </button>
-            <button type="button" class="btn-primary btn-sim" data-text="मैं एक किसान हूँ, उम्र 62 साल">
-              🗣️ Simulate: "मैं एक किसान हूँ" (Hindi)
+            <button type="button" class="btn-primary btn-sim" data-text="नमस्ते आप कैसे हैं">
+              🗣️ Simulate Hindi speech ("नमस्ते आप कैसे हैं")
             </button>
-            <button type="button" class="btn-primary btn-sim" data-text="I am a farmer, 62 years old">
-              🗣️ Simulate: "I am a farmer" (English)
+            <button type="button" class="btn-primary btn-sim" data-text="hello">
+              🗣️ Simulate English speech ("hello")
+            </button>
+            <button type="button" class="btn-secondary btn-sim" data-text="send it">
+              🚀 Simulate: "send it"
+            </button>
+            <button type="button" class="btn-secondary btn-sim" data-text="పంపు">
+              🚀 Simulate: "పంపు"
+            </button>
+            <button type="button" class="btn-secondary btn-sim" data-text="भेजो">
+              🚀 Simulate: "भेजो"
+            </button>
+            <button type="button" class="btn-primary btn-sim" data-text="hello how are you send it">
+              💬🚀 Simulate: "hello how are you send it"
             </button>
           </div>
         </div>

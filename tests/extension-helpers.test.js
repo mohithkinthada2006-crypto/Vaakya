@@ -8,20 +8,68 @@ const assert = require('node:assert/strict');
 const Helpers = require('../extension/content-helpers.js');
 
 const {
+  normalizeLang,
   normalizeCommand,
   isSendCommand,
+  splitTrailingSend,
+  extractFinalTranscripts,
   addLeadingSpace,
   isEditable,
-  createRestartRateLimiter
+  getEditableRoot,
+  createRestartRateLimiter,
+  insertText,
+  i18n
 } = Helpers;
 
-test('Extension Helper - normalizeCommand', async (t) => {
-  await t.test('strips punctuation, trims, and lowercases text', () => {
+test('Extension Helper - normalizeLang', async (t) => {
+  await t.test('normalizes Telugu variants to te-IN', () => {
+    assert.equal(normalizeLang('te'), 'te-IN');
+    assert.equal(normalizeLang('te-in'), 'te-IN');
+    assert.equal(normalizeLang('te-IN'), 'te-IN');
+    assert.equal(normalizeLang('Telugu'), 'te-IN');
+    assert.equal(normalizeLang('TELUGU'), 'te-IN');
+  });
+
+  await t.test('normalizes Hindi variants to hi-IN', () => {
+    assert.equal(normalizeLang('hi'), 'hi-IN');
+    assert.equal(normalizeLang('hi-in'), 'hi-IN');
+    assert.equal(normalizeLang('hi-IN'), 'hi-IN');
+    assert.equal(normalizeLang('Hindi'), 'hi-IN');
+    assert.equal(normalizeLang('HINDI'), 'hi-IN');
+  });
+
+  await t.test('normalizes English variants to en-IN', () => {
+    assert.equal(normalizeLang('en'), 'en-IN');
+    assert.equal(normalizeLang('en-in'), 'en-IN');
+    assert.equal(normalizeLang('en-IN'), 'en-IN');
+    assert.equal(normalizeLang('en-US'), 'en-IN');
+    assert.equal(normalizeLang('English'), 'en-IN');
+    assert.equal(normalizeLang('ENGLISH'), 'en-IN');
+  });
+
+  await t.test('defaults unknown or falsy values to en-IN', () => {
+    assert.equal(normalizeLang(''), 'en-IN');
+    assert.equal(normalizeLang(null), 'en-IN');
+    assert.equal(normalizeLang(undefined), 'en-IN');
+    assert.equal(normalizeLang('es-ES'), 'en-IN');
+    assert.equal(normalizeLang(123), 'en-IN');
+  });
+});
+
+test('Extension Helper - normalizeCommand (Unicode & Combining Mark Safe)', async (t) => {
+  await t.test('strips punctuation, trims, and lowercases English', () => {
     assert.equal(normalizeCommand('Send!'), 'send');
     assert.equal(normalizeCommand('  Send, please. '), 'send please');
-    assert.equal(normalizeCommand('BHEJO?!'), 'bhejo');
+    assert.equal(normalizeCommand('SEND IT NOW!!!'), 'send it now');
+  });
+
+  await t.test('preserves Indic combining marks (matras, viramas) for Hindi and Telugu', () => {
     assert.equal(normalizeCommand('भेजो!'), 'भेजो');
-    assert.equal(normalizeCommand('పంపు...'), 'పంపు');
+    assert.equal(normalizeCommand('भेज दो।'), 'भेज दो');
+    assert.equal(normalizeCommand('भेजिए?'), 'भेजिए');
+    assert.equal(normalizeCommand('పంపు!'), 'పంపు');
+    assert.equal(normalizeCommand('పంపండి...'), 'పంపండి');
+    assert.equal(normalizeCommand('పంపించు!'), 'పంపించు');
   });
 
   await t.test('handles empty or non-string inputs safely', () => {
@@ -38,24 +86,164 @@ test('Extension Helper - isSendCommand Across 3 Languages', async (t) => {
     assert.equal(isSendCommand('పంపు', false), false);
   });
 
-  await t.test('recognizes English send triggers when enabled', () => {
-    assert.equal(isSendCommand('send', true), true);
-    assert.equal(isSendCommand('Send!', true), true);
-    assert.equal(isSendCommand('Send it.', true), true);
+  await t.test('recognizes all specified English phrases', () => {
+    const enPhrases = [
+      'send',
+      'send it',
+      'send it now',
+      'send this',
+      'send message',
+      'send the message'
+    ];
+    for (const phrase of enPhrases) {
+      assert.equal(isSendCommand(phrase, true), true, `Failed for English phrase: ${phrase}`);
+      assert.equal(isSendCommand(`${phrase}!`, true), true, `Failed for punctuation: ${phrase}!`);
+    }
     assert.equal(isSendCommand('do not send', true), false);
+    assert.equal(isSendCommand('hello world', true), false);
   });
 
-  await t.test('recognizes Hindi send triggers when enabled', () => {
-    assert.equal(isSendCommand('bhejo', true), true);
-    assert.equal(isSendCommand('bhej do!', true), true);
-    assert.equal(isSendCommand('भेजो', true), true);
-    assert.equal(isSendCommand('भेज दो!', true), true);
+  await t.test('recognizes all specified Hindi phrases (Latin and Devanagari)', () => {
+    const hiPhrases = [
+      'bhejo',
+      'bhej do',
+      'bhejiye',
+      'bhejiye na',
+      'भेजो',
+      'भेज दो',
+      'भेजिए',
+      'भेज दीजिए',
+      'सेंड',
+      'सेंड इट'
+    ];
+    for (const phrase of hiPhrases) {
+      assert.equal(isSendCommand(phrase, true), true, `Failed for Hindi phrase: ${phrase}`);
+      assert.equal(isSendCommand(`${phrase}।`, true), true, `Failed for punctuation: ${phrase}।`);
+    }
   });
 
-  await t.test('recognizes Telugu send triggers when enabled', () => {
-    assert.equal(isSendCommand('pampu', true), true);
-    assert.equal(isSendCommand('pampinchu!', true), true);
-    assert.equal(isSendCommand('పంపు', true), true);
+  await t.test('recognizes all specified Telugu phrases (Latin and Telugu script)', () => {
+    const tePhrases = [
+      'pampu',
+      'pampandi',
+      'pampinchu',
+      'పంపు',
+      'పంపండి',
+      'పంపించు',
+      'పంపించండి',
+      'సెండ్',
+      'సెండ్ ఇట్'
+    ];
+    for (const phrase of tePhrases) {
+      assert.equal(isSendCommand(phrase, true), true, `Failed for Telugu phrase: ${phrase}`);
+      assert.equal(isSendCommand(`${phrase}!`, true), true, `Failed for punctuation: ${phrase}!`);
+    }
+  });
+});
+
+test('Extension Helper - splitTrailingSend', async (t) => {
+  await t.test('splits standalone send command', () => {
+    assert.deepEqual(splitTrailingSend('send it'), { body: '', send: true });
+    assert.deepEqual(splitTrailingSend('भेजो'), { body: '', send: true });
+    assert.deepEqual(splitTrailingSend('పంపు'), { body: '', send: true });
+  });
+
+  await t.test('splits trailing send command from message body', () => {
+    assert.deepEqual(splitTrailingSend('hello how are you send it'), {
+      body: 'hello how are you',
+      send: true
+    });
+    assert.deepEqual(splitTrailingSend('नमस्ते क्या हाल है भेजो'), {
+      body: 'नमस्ते क्या हाल है',
+      send: true
+    });
+    assert.deepEqual(splitTrailingSend('నమస్తే ఎలా ఉన్నారు పంపు'), {
+      body: 'నమస్తే ఎలా ఉన్నారు',
+      send: true
+    });
+  });
+
+  await t.test('does NOT trigger send when command phrase is mid-sentence', () => {
+    assert.deepEqual(splitTrailingSend('I will send it tomorrow'), {
+      body: 'I will send it tomorrow',
+      send: false
+    });
+    assert.deepEqual(splitTrailingSend('हम कल भेजेंगे'), {
+      body: 'हम कल भेजेंगे',
+      send: false
+    });
+  });
+
+  await t.test('preserves ordinary text without send command', () => {
+    assert.deepEqual(splitTrailingSend('Just normal dictation'), {
+      body: 'Just normal dictation',
+      send: false
+    });
+    assert.deepEqual(splitTrailingSend(''), {
+      body: '',
+      send: false
+    });
+  });
+});
+
+test('Extension Helper - extractFinalTranscripts', async (t) => {
+  await t.test('extracts final results even when confidence is 0', () => {
+    const fakeResults = [
+      {
+        isFinal: true,
+        0: { transcript: 'నమస్తే', confidence: 0 },
+        length: 1
+      },
+      {
+        isFinal: true,
+        0: { transcript: 'नमस्ते', confidence: 0.8 },
+        length: 1
+      }
+    ];
+
+    const extracted = extractFinalTranscripts(fakeResults, 0);
+    assert.deepEqual(extracted, ['నమస్తే', 'नमस्ते']);
+  });
+
+  await t.test('skips interim results and empty transcripts', async () => {
+    const fakeResults = [
+      {
+        isFinal: false,
+        0: { transcript: 'interim text', confidence: 0.9 },
+        length: 1
+      },
+      {
+        isFinal: true,
+        0: { transcript: '   ', confidence: 1.0 },
+        length: 1
+      },
+      {
+        isFinal: true,
+        0: { transcript: 'Final text', confidence: 0.95 },
+        length: 1
+      }
+    ];
+
+    const extracted = extractFinalTranscripts(fakeResults, 0);
+    assert.deepEqual(extracted, ['Final text']);
+  });
+
+  await t.test('respects resultIndex offset', () => {
+    const fakeResults = [
+      {
+        isFinal: true,
+        0: { transcript: 'First', confidence: 1 },
+        length: 1
+      },
+      {
+        isFinal: true,
+        0: { transcript: 'Second', confidence: 1 },
+        length: 1
+      }
+    ];
+
+    const extracted = extractFinalTranscripts(fakeResults, 1);
+    assert.deepEqual(extracted, ['Second']);
   });
 });
 
@@ -141,6 +329,54 @@ test('Extension Helper - isEditable Element Detection', async (t) => {
   });
 });
 
+test('Extension Helper - getEditableRoot', async (t) => {
+  await t.test('returns root contenteditable element when child is passed', () => {
+    const root = {
+      tagName: 'DIV',
+      nodeType: 1,
+      isContentEditable: true,
+      parentElement: null
+    };
+    const child = {
+      tagName: 'SPAN',
+      nodeType: 1,
+      isContentEditable: false,
+      parentElement: root
+    };
+    root.closest = (sel) => (sel === '[contenteditable="true"]' ? root : null);
+    child.closest = (sel) => (sel === '[contenteditable="true"]' ? root : null);
+
+    assert.equal(getEditableRoot(child), root);
+    assert.equal(getEditableRoot(root), root);
+  });
+});
+
+test('Extension Helper - insertText and Unicode Safety', async (t) => {
+  await t.test('inserts Indic Unicode text into standard text input', () => {
+    const dispatched = [];
+    const fakeInput = {
+      tagName: 'INPUT',
+      type: 'text',
+      value: '',
+      focus() {},
+      selectionStart: 0,
+      selectionEnd: 0,
+      setSelectionRange(s, e) {
+        this.selectionStart = s;
+        this.selectionEnd = e;
+      },
+      dispatchEvent(evt) {
+        dispatched.push(evt.type);
+      }
+    };
+
+    insertText(fakeInput, 'నమస్తే');
+    assert.equal(fakeInput.value, 'నమస్తే');
+    assert.ok(dispatched.includes('input'));
+    assert.ok(dispatched.includes('change'));
+  });
+});
+
 test('Extension Helper - createRestartRateLimiter', async (t) => {
   await t.test('permits restarts up to the max limit within window', () => {
     const limiter = createRestartRateLimiter(3, 1000);
@@ -174,5 +410,19 @@ test('Extension Helper - createRestartRateLimiter', async (t) => {
 
     limiter.reset();
     assert.equal(limiter.canRestart(t0 + 30), true);
+  });
+});
+
+test('Extension Helper - i18n Strings', async (t) => {
+  await t.test('contains complete translations for te-IN, hi-IN, en-IN', () => {
+    for (const code of ['te-IN', 'hi-IN', 'en-IN']) {
+      assert.ok(i18n[code], `Missing i18n for ${code}`);
+      assert.ok(i18n[code].langName, `Missing langName for ${code}`);
+      assert.ok(i18n[code].listening, `Missing listening for ${code}`);
+      assert.ok(i18n[code].sent, `Missing sent for ${code}`);
+      assert.ok(i18n[code].nothingToSend, `Missing nothingToSend for ${code}`);
+      assert.ok(i18n[code].noSendButton, `Missing noSendButton for ${code}`);
+      assert.ok(i18n[code].noSpeechWarning, `Missing noSpeechWarning for ${code}`);
+    }
   });
 });

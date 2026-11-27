@@ -9,6 +9,7 @@
 
   const Helpers = window.VaakyaHelpers || {};
   const i18n = Helpers.i18n || {};
+  const normalizeLang = Helpers.normalizeLang || ((l) => l || 'en-IN');
 
   // DOM Elements
   const lblTitle = document.getElementById('lbl-title');
@@ -28,8 +29,8 @@
   let currentLang = 'en-IN';
 
   function applyLanguage(lang) {
-    currentLang = lang;
-    const t = (i18n && i18n[lang]) ? i18n[lang] : (i18n ? i18n['en-IN'] : {});
+    currentLang = normalizeLang(lang);
+    const t = (i18n && i18n[currentLang]) ? i18n[currentLang] : (i18n ? i18n['en-IN'] : {});
 
     lblTitle.textContent = t.extName || 'Vaakya Dictation';
     lblTagline.textContent = t.tagline || 'Voice typing for any text box';
@@ -46,18 +47,20 @@
 
   function updateToggleUI(enabled, listening) {
     toggleDictation.checked = Boolean(enabled);
+    const t = (i18n && i18n[currentLang]) ? i18n[currentLang] : (i18n ? i18n['en-IN'] : {});
+
     if (enabled) {
       dictationStatusBadge.textContent = 'ON';
       dictationStatusBadge.className = 'status-badge on';
       if (listening) {
-        setStatusMessage((i18n[currentLang] || i18n['en-IN']).listening || 'Listening...', 'success');
+        setStatusMessage(t.listening || `Listening... (${currentLang})`, 'success');
       } else {
-        setStatusMessage((i18n[currentLang] || i18n['en-IN']).idle || 'Ready to speak', 'info');
+        setStatusMessage(t.idle || 'Ready to speak', 'info');
       }
     } else {
       dictationStatusBadge.textContent = 'OFF';
       dictationStatusBadge.className = 'status-badge off';
-      setStatusMessage((i18n[currentLang] || i18n['en-IN']).dictationOff || 'Dictation is OFF', 'info');
+      setStatusMessage(t.dictationOff || 'Dictation is OFF', 'info');
     }
   }
 
@@ -74,14 +77,20 @@
   }
 
   function initPopup() {
-    // 1. Load saved preferences from chrome.storage
+    // 1. Load saved preferences from chrome.storage (sendCommand defaults to true)
     chrome.storage.local.get(['lang', 'sendCommand'], function (result) {
       if (result && result.lang) {
-        currentLang = result.lang;
-        langSelect.value = currentLang;
+        currentLang = normalizeLang(result.lang);
+      } else {
+        currentLang = 'en-IN';
       }
+      langSelect.value = currentLang;
+
       if (result && typeof result.sendCommand === 'boolean') {
         chkSendCommand.checked = result.sendCommand;
+      } else {
+        chkSendCommand.checked = true;
+        chrome.storage.local.set({ sendCommand: true });
       }
       applyLanguage(currentLang);
     });
@@ -99,7 +108,8 @@
 
       if (isRestrictedUrl(activeTab.url)) {
         toggleDictation.disabled = true;
-        setStatusMessage((i18n[currentLang] || i18n['en-IN']).restrictedPage || 'Chrome does not allow extensions on this page.', 'warning');
+        const t = (i18n && i18n[currentLang]) ? i18n[currentLang] : (i18n ? i18n['en-IN'] : {});
+        setStatusMessage(t.restrictedPage || 'Chrome does not allow extensions on this page.', 'warning');
         return;
       }
 
@@ -111,7 +121,6 @@
   function queryTabState(tabId, canInject = true) {
     chrome.tabs.sendMessage(tabId, { type: 'GET_STATE' }, function (response) {
       if (chrome.runtime.lastError) {
-        // Tab does not have content script injected yet (e.g. opened before extension install)
         if (canInject && chrome.scripting) {
           setStatusMessage('Connecting to page...', 'info');
           chrome.scripting.executeScript(
@@ -124,7 +133,6 @@
                 setStatusMessage('Cannot inject dictation on this page.', 'warning');
                 toggleDictation.disabled = true;
               } else {
-                // Retry once
                 setTimeout(() => queryTabState(tabId, false), 150);
               }
             }
@@ -138,7 +146,7 @@
       if (response) {
         toggleDictation.disabled = false;
         if (response.lang) {
-          currentLang = response.lang;
+          currentLang = normalizeLang(response.lang);
           langSelect.value = currentLang;
           applyLanguage(currentLang);
         }
@@ -168,15 +176,28 @@
   });
 
   langSelect.addEventListener('change', function () {
-    const selected = langSelect.value;
+    const selected = normalizeLang(langSelect.value);
     currentLang = selected;
     applyLanguage(selected);
     chrome.storage.local.set({ lang: selected });
+
+    // Notify content script immediately to restart recognizer with new language
+    if (activeTabId) {
+      chrome.tabs.sendMessage(activeTabId, { type: 'SET_LANG', lang: selected }, function () {
+        void chrome.runtime.lastError;
+      });
+    }
   });
 
   chkSendCommand.addEventListener('change', function () {
     const val = chkSendCommand.checked;
     chrome.storage.local.set({ sendCommand: val });
+
+    if (activeTabId) {
+      chrome.tabs.sendMessage(activeTabId, { type: 'SET_SEND_COMMAND', sendCommand: val }, function () {
+        void chrome.runtime.lastError;
+      });
+    }
   });
 
   document.addEventListener('DOMContentLoaded', initPopup);

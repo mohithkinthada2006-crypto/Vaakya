@@ -4,12 +4,12 @@
  * Handles keyboard shortcuts (Alt+Shift+V) and initializes defaults.
  */
 
-// Initialize default storage settings on install
+// Initialize default storage settings on install: sendCommand is default true
 chrome.runtime.onInstalled.addListener(() => {
   chrome.storage.local.get(['lang', 'sendCommand'], (result) => {
     const defaults = {};
     if (!result.lang) defaults.lang = 'en-IN';
-    if (typeof result.sendCommand !== 'boolean') defaults.sendCommand = false;
+    if (typeof result.sendCommand !== 'boolean') defaults.sendCommand = true;
 
     if (Object.keys(defaults).length > 0) {
       chrome.storage.local.set(defaults);
@@ -24,10 +24,8 @@ chrome.commands.onCommand.addListener((command) => {
       if (!tabs || tabs.length === 0 || !tabs[0].id) return;
       const tabId = tabs[0].id;
 
-      chrome.tabs.sendMessage(tabId, { type: 'TOGGLE' }, (response) => {
-        // Read lastError to safely suppress "Receiving end does not exist" errors
+      chrome.tabs.sendMessage(tabId, { type: 'TOGGLE' }, () => {
         if (chrome.runtime.lastError) {
-          // Tab might not have content script yet or is a restricted page
           void chrome.runtime.lastError;
         }
       });
