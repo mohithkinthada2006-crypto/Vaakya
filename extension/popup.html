@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vaakya Dictation</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <header class="popup-header">
+      <div class="header-brand">
+        <span class="brand-icon" aria-hidden="true">🎙️</span>
+        <div>
+          <h1 id="lbl-title">Vaakya Dictation</h1>
+          <p id="lbl-tagline" class="tagline">Voice typing for any text box</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="popup-body">
+      <!-- Big Toggle Switch Section -->
+      <div class="toggle-card">
+        <div class="toggle-label-row">
+          <span id="lbl-tab-dictation" class="toggle-title">Dictation for this tab</span>
+          <span id="dictation-status-badge" class="status-badge off">OFF</span>
+        </div>
+        <div class="switch-wrapper">
+          <label class="switch" for="toggle-dictation">
+            <input type="checkbox" id="toggle-dictation" aria-label="Toggle Dictation for this tab">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Status line -->
+      <div id="status-line" class="status-message info">
+        Checking status...
+      </div>
+
+      <!-- Language selector -->
+      <div class="form-group">
+        <label for="lang-select" id="lbl-lang-select" class="control-label">Spoken Language</label>
+        <select id="lang-select" class="select-control">
+          <option value="te-IN">తెలుగు (Telugu)</option>
+          <option value="hi-IN">हिन्दी (Hindi)</option>
+          <option value="en-IN" selected>English (India)</option>
+        </select>
+      </div>
+
+      <!-- Voice command: say 'send' to send -->
+      <div class="checkbox-group">
+        <label class="checkbox-label" for="chk-send-command">
+          <input type="checkbox" id="chk-send-command">
+          <span id="lbl-send-command">Say 'send' to send the message</span>
+        </label>
+      </div>
+
+      <!-- Help & Shortcut reminder -->
+      <div class="popup-footer-info">
+        <span class="shortcut-pill" id="lbl-shortcut">Shortcut: Alt+Shift+V</span>
+        <a href="http://localhost:3000/extension.html" target="_blank" rel="noopener noreferrer" class="test-link" id="lbl-test-link">
+          Open Test Area ↗
+        </a>
+      </div>
+    </main>
+  </div>
+
+  <script src="content-helpers.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
