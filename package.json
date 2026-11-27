@@ -1,0 +1,22 @@
+{
+  "name": "vaakya",
+  "version": "1.0.0",
+  "description": "Voice-first assistant for government schemes in India",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test tests/parser.test.js tests/matcher.test.js tests/api.test.js"
+  },
+  "keywords": [
+    "voice",
+    "schemes",
+    "accessibility",
+    "india"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}

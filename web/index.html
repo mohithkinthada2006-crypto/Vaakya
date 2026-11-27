@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vaakya - Everyday Access for All</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-logo" aria-hidden="true">🎙️</span>
+          <div>
+            <h1 id="app-title">Vaakya</h1>
+            <p class="tagline" id="app-tagline">Everyday access for all</p>
+          </div>
+        </div>
+        <div class="header-controls">
+          <label for="lang-select" class="sr-only">Language</label>
+          <select id="lang-select" class="lang-dropdown" aria-label="Select Language">
+            <option value="te-IN">తెలుగు (Telugu)</option>
+            <option value="hi-IN">हिन्दी (Hindi)</option>
+            <option value="en-IN" selected>English (India)</option>
+          </select>
+          <button id="btn-toggle-history" class="btn-header-icon" title="View search history" aria-label="Search History">
+            📜 <span class="hide-mobile" id="lbl-history-btn">History</span>
+          </button>
+        </div>
+      </div>
+      <!-- AI Mode Status Banner -->
+      <div id="ai-mode-badge" class="ai-mode-banner">
+        Checking mode...
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+
+      <!-- Browser speech support alert banner -->
+      <div id="speech-support-alert" class="alert-box alert-warning hidden" role="alert">
+        <span class="alert-icon">⚠️</span>
+        <span id="speech-support-msg">Voice input needs Google Chrome or Edge. You can type below instead.</span>
+      </div>
+
+      <!-- Live Speech Notification Banner -->
+      <div id="speech-status-banner" class="status-banner hidden" role="status" aria-live="polite">
+        <span id="speech-status-icon">🔊</span>
+        <span id="speech-status-text">Speaking...</span>
+        <button id="btn-stop-tts" class="btn-action-small">⏹ Stop speaking</button>
+      </div>
+
+      <!-- SECTION 1: INPUT & RECORDING -->
+      <section id="section-input" class="card card-input">
+        <h2 id="lbl-input-header" class="section-title">Speak or Type in Your Language</h2>
+        <p id="lbl-input-desc" class="section-desc">Describe yourself (e.g. age, work, income, location).</p>
+
+        <!-- Mic Button Area -->
+        <div class="mic-container">
+          <button id="btn-mic" class="mic-button idle" aria-label="Tap to speak">
+            <span class="mic-icon" aria-hidden="true">🎙️</span>
+            <span id="mic-status-label" class="mic-label">Tap to speak</span>
+          </button>
+        </div>
+
+        <!-- Live transcript box -->
+        <div id="transcript-container" class="transcript-box">
+          <label for="txt-input" class="sr-only">Transcript or typed description</label>
+          <div id="live-transcript" class="live-transcript empty" aria-live="polite">Live transcript will appear here...</div>
+        </div>
+
+        <!-- Always-available Type Instead fallback -->
+        <div class="type-fallback-container">
+          <label for="txt-input" id="lbl-type-instead" class="input-label">Type instead:</label>
+          <div class="input-action-row">
+            <input type="text" id="txt-input" class="text-input" placeholder="e.g. I am a farmer, 62 years old, monthly income 8000" maxlength="1000">
+            <button id="btn-submit-text" class="btn-primary">Submit</button>
+          </div>
+        </div>
+
+        <!-- Sample Phrases -->
+        <div class="sample-phrases-area">
+          <p id="lbl-sample-title" class="sample-title">Try these sample phrases:</p>
+          <div id="sample-buttons" class="sample-buttons-list">
+            <!-- Dynamically populated per language -->
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: UNDERSTOOD & CONFIRMATION -->
+      <section id="section-confirm" class="card card-confirm hidden">
+        <h2 id="lbl-understood-header" class="section-title">I understood:</h2>
+        <div id="profile-summary-box" class="profile-card">
+          <!-- Populated by JavaScript -->
+        </div>
+
+        <!-- Missing required fields prompt -->
+        <div id="missing-fields-box" class="missing-box hidden">
+          <p id="missing-fields-title" class="missing-title">A few details are missing for best match:</p>
+          <div id="missing-fields-inputs" class="missing-inputs-grid">
+            <!-- Dynamically rendered if age or occupation missing -->
+          </div>
+        </div>
+
+        <!-- Confirmation Prompt -->
+        <div class="confirmation-actions">
+          <p id="lbl-confirm-prompt" class="confirm-prompt">Is this correct? Say "Yes" or click Confirm.</p>
+          <div class="btn-group-responsive">
+            <button id="btn-confirm-yes" class="btn-primary btn-large">
+              ✓ <span id="lbl-btn-confirm">Confirm & View Schemes</span>
+            </button>
+            <button id="btn-confirm-edit" class="btn-secondary btn-large">
+              ✏️ <span id="lbl-btn-edit">Edit / Re-speak</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: SCHEME RESULTS -->
+      <section id="section-results" class="card card-results hidden">
+        <div class="results-header">
+          <div>
+            <h2 id="lbl-results-title" class="section-title">Eligible Government Schemes</h2>
+            <p id="lbl-results-subtitle" class="section-desc">Based on your confirmed details.</p>
+          </div>
+          <div class="results-audio-controls">
+            <button id="btn-replay-tts" class="btn-audio" title="Read results aloud">
+              🔊 <span id="lbl-replay">Replay Voice</span>
+            </button>
+            <button id="btn-new-search" class="btn-secondary">
+              🔄 <span id="lbl-new-search">New Search</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Loading spinner -->
+        <div id="results-loader" class="loader-box hidden">
+          <div class="spinner"></div>
+          <p id="lbl-matching">Finding matching schemes...</p>
+        </div>
+
+        <!-- Schemes List Container -->
+        <div id="schemes-list" class="schemes-grid">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <!-- Empty state when no schemes match -->
+        <div id="empty-schemes" class="empty-state-box hidden">
+          <span class="empty-icon">ℹ️</span>
+          <h3 id="lbl-empty-title">No direct schemes found</h3>
+          <p id="lbl-empty-desc">We could not match specific schemes with these criteria. Please visit your nearest CSC or Mee Seva center for state and district level schemes.</p>
+          <button id="btn-empty-retry" class="btn-primary">Try with different details</button>
+        </div>
+      </section>
+
+      <!-- SECTION 4: HISTORY PANEL (DRAWER / MODAL) -->
+      <section id="section-history" class="history-panel hidden" aria-labelledby="lbl-history-title">
+        <div class="history-panel-header">
+          <h2 id="lbl-history-title" class="panel-title">📜 Search History</h2>
+          <button id="btn-close-history" class="btn-close" aria-label="Close History">✕</button>
+        </div>
+        <div class="history-panel-content">
+          <div id="history-items-container" class="history-list">
+            <!-- Dynamically populated -->
+          </div>
+          <div id="history-empty" class="history-empty hidden">
+            <p id="lbl-no-history">No past searches saved yet.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p id="lbl-footer-text">Vaakya • Everyday Access for All • Central & Andhra Pradesh Schemes</p>
+      <p class="disclaimer-note" id="lbl-footer-disclaimer">Always verify eligibility at your nearest Mee Seva / CSC / Government office.</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+services:
+  vaakya:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vaakya-app
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - LLM_API_KEY=${LLM_API_KEY:-}
+    restart: unless-stopped

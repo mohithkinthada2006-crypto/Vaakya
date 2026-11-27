@@ -1,0 +1,352 @@
+[
+  {
+    "id": "pm-kisan",
+    "name": {
+      "en": "PM Kisan Samman Nidhi",
+      "te": "పీఎం కిసాన్ సమ్మాన్ నిధి",
+      "hi": "पीएम किसान सम्मान निधि"
+    },
+    "description": {
+      "en": "Financial income support of ₹6,000 per year in three equal installments to all landholding farmer families.",
+      "te": "భూమి ఉన్న రైతు కుటుంబాలకు సంవత్సరానికి ₹6,000 ఆర్థిక సాయం మూడు విడతలలో అందుతుంది.",
+      "hi": "भूमिधारक किसान परिवारों को प्रति वर्ष ₹6,000 की वित्तीय सहायता तीन समान किश्तों में दी जाती है।"
+    },
+    "eligibility": {
+      "min_age": 18,
+      "max_age": null,
+      "occupations": ["farmer"],
+      "gender": null,
+      "max_income_monthly": null,
+      "required_flags": ["farmer"],
+      "target_states": null
+    },
+    "documents_needed": {
+      "en": ["Aadhaar card", "Land record (Pattadar passbook / RoR)", "Bank account details linked with Aadhaar"],
+      "te": ["ఆధార్ కార్డు", "భూమి రికార్డు (పట్టాదారు పాస్‌బుక్)", "ఆధార్ లింక్ అయిన బ్యాంక్ ఖాతా వివరాలు"],
+      "hi": ["आधार कार्ड", "भूमि रिकॉर्ड (खतौनी / पट्टा)", "आधार से जुड़ा बैंक खाता"]
+    },
+    "where_to_apply": {
+      "en": "Online at pmkisan.gov.in or visit your nearest CSC / Mee Seva center or Village Agriculture Officer.",
+      "te": "pmkisan.gov.in లో ఆన్‌లైన్ ద్వారా లేదా సమీప మీసేవా / సిఎస్‌సి కేంద్రం లేదా రైతు భరోసా కేంద్రాన్ని సంప్రదించండి.",
+      "hi": "pmkisan.gov.in पर ऑनलाइन या नजदीकी सीएससी / जन सेवा केंद्र या कृषि कार्यालय जाएं।"
+    },
+    "official_url": "https://pmkisan.gov.in",
+    "source_url": "https://pmkisan.gov.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "pm-jay",
+    "name": {
+      "en": "Ayushman Bharat (PM-JAY)",
+      "te": "ఆయుష్మాన్ భారత్ (పీఎం-జేఏవై)",
+      "hi": "आयुष्मान भारत (पीएम-जेएवाई)"
+    },
+    "description": {
+      "en": "Health insurance coverage up to ₹5 lakh per family per year for secondary and tertiary care hospitalization to eligible poor families.",
+      "te": "పేద కుటుంబాలకు ద్వితీయ మరియు తృతీయ స్థాయి ఆసుపత్రి చికిత్సల కోసం కుటుంబానికి సంవత్సరానికి ₹5 లక్షల వరకు ఉచిత ఆరోగ్య బీమా.",
+      "hi": "पात्र गरीब परिवारों को माध्यमिक और तृतीयक अस्पताल में भर्ती के लिए प्रति परिवार प्रति वर्ष ₹5 लाख तक का स्वास्थ्य कवर।"
+    },
+    "eligibility": {
+      "min_age": null,
+      "max_age": null,
+      "occupations": null,
+      "gender": null,
+      "max_income_monthly": 25000,
+      "required_flags": ["bpl"],
+      "target_states": null
+    },
+    "documents_needed": {
+      "en": ["Aadhaar card", "Ration card (BPL / Food Security card)", "Active mobile number"],
+      "te": ["ఆధార్ కార్డు", "రేషన్ కార్డు (బిపిఎల్ / ఆహార భద్రతా కార్డు)", "మొబైల్ నంబర్"],
+      "hi": ["आधार कार्ड", "राशन कार्ड (बीपीएल)", "मोबाइल नंबर"]
+    },
+    "where_to_apply": {
+      "en": "Check eligibility at beneficiary.nha.gov.in or visit any empanelled hospital / CSC center with Aadhaar and Ration Card.",
+      "te": "beneficiary.nha.gov.in లో పరిశీలించండి లేదా ఏదైనా నెట్‌వర్క్ ఆసుపత్రి / మీసేవా కేంద్రాన్ని సంప్రదించండి.",
+      "hi": "beneficiary.nha.gov.in पर जांचें या किसी भी सूचीबद्ध अस्पताल या सीएससी केंद्र पर जाएं।"
+    },
+    "official_url": "https://pmjay.gov.in",
+    "source_url": "https://pmjay.gov.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "ignoaps",
+    "name": {
+      "en": "Indira Gandhi National Old Age Pension (IGNOAPS)",
+      "te": "ఇందిరా గాంధీ జాతీయ వృద్ధాప్య పింఛను పథకం",
+      "hi": "इंदिरा गांधी राष्ट्रीय वृद्धावस्था पेंशन योजना"
+    },
+    "description": {
+      "en": "Monthly financial pension for senior citizens aged 60 years and above living below the poverty line.",
+      "te": "దారిద్ర్యరేఖకు దిగువన ఉన్న 60 ఏళ్లు లేదా అంతకంటే ఎక్కువ వయస్సు గల వృద్ధులకు ప్రతి నెలా పింఛను అందుతుంది.",
+      "hi": "गरीबी रेखा से नीचे रहने वाले 60 वर्ष या उससे अधिक आयु के वरिष्ठ नागरिकों के लिए मासिक पेंशन सहायता।"
+    },
+    "eligibility": {
+      "min_age": 60,
+      "max_age": null,
+      "occupations": null,
+      "gender": null,
+      "max_income_monthly": 15000,
+      "required_flags": ["senior", "bpl"],
+      "target_states": null
+    },
+    "documents_needed": {
+      "en": ["Age proof (Aadhaar / Voter ID)", "BPL Ration Card / Income Certificate", "Bank passbook"],
+      "te": ["వయస్సు ధృవీకరణ పత్రం (ఆధార్ / ఓటర్ కార్డు)", "బిపిఎల్ రేషన్ కార్డు / ఆదాయ ధృవీకరణ", "బ్యాంక్ పాస్‌బుక్"],
+      "hi": ["आयु प्रमाण पत्र (आधार / वोटर आईडी)", "बीपीएल राशन कार्ड / आय प्रमाण", "बैंक पासबुक"]
+    },
+    "where_to_apply": {
+      "en": "Submit application at Gram Panchayat / Ward Sachivalayam / Tahsildar / Municipal office or state social welfare portal.",
+      "te": "గ్రామ / వార్డు సచివాలయం లేదా తహసీల్దార్ కార్యాలయంలో దరఖాస్తు చేసుకోండి.",
+      "hi": "ग्राम पंचायत / नगर पालिका / तहसील कार्यालय या राज्य समाज कल्याण पोर्टल पर आवेदन करें।"
+    },
+    "official_url": "https://nsap.nic.in",
+    "source_url": "https://nsap.nic.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "apy",
+    "name": {
+      "en": "Atal Pension Yojana (APY)",
+      "te": "అటల్ పెన్షన్ యోజన",
+      "hi": "अटल पेंशन योजना"
+    },
+    "description": {
+      "en": "Guaranteed monthly pension of ₹1,000 to ₹5,000 after 60 years of age for workers in the unorganized sector.",
+      "te": "అసంఘటిత రంగ కార్మికులకు 60 ఏళ్ల తర్వాత నెలకు ₹1,000 నుండి ₹5,000 వరకు ఖచ్చితమైన పింఛను లభిస్తుంది.",
+      "hi": "असंगठित क्षेत्र के कामगारों के लिए 60 वर्ष की आयु के बाद ₹1,000 से ₹5,000 तक की गारंटीकृत मासिक पेंशन।"
+    },
+    "eligibility": {
+      "min_age": 18,
+      "max_age": 40,
+      "occupations": ["worker", "daily wage", "farmer", "shopkeeper", "unemployed", "homemaker"],
+      "gender": null,
+      "max_income_monthly": null,
+      "required_flags": null,
+      "target_states": null
+    },
+    "documents_needed": {
+      "en": ["Savings bank account or post office account", "Aadhaar card", "Mobile number"],
+      "te": ["బ్యాంక్ లేదా పోస్టాఫీసు పొదుపు ఖాతా", "ఆధార్ కార్డు", "మొబైల్ నంబర్"],
+      "hi": ["बचत बैंक खाता या डाकघर खाता", "आधार कार्ड", "मोबाइल नंबर"]
+    },
+    "where_to_apply": {
+      "en": "Apply through any bank branch where you have a savings account or through net banking.",
+      "te": "మీ సేవింగ్స్ ఖాతా ఉన్న ఏదైనా బ్యాంక్ బ్రాంచ్ లేదా నెట్ బ్యాంకింగ్ ద్వారా దరఖాస్తు చేసుకోవచ్చు.",
+      "hi": "जिस बैंक में आपका बचत खाता है, उसकी शाखा या नेट बैंकिंग के माध्यम से आवेदन करें।"
+    },
+    "official_url": "https://www.npscra.nsdl.co.in",
+    "source_url": "https://financialservices.gov.in/beta/en/atal-pension-yojana",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "pmjdy",
+    "name": {
+      "en": "Pradhan Mantri Jan Dhan Yojana (PMJDY)",
+      "te": "ప్రధాన మంత్రి జన్ ధన్ యోజన",
+      "hi": "प्रधानमंत्री जन धन योजना"
+    },
+    "description": {
+      "en": "Zero balance savings account with RuPay debit card, ₹2 lakh accident insurance, and overdraft facility.",
+      "te": "కనీస నిల్వ అవసరం లేని జీరో బ్యాలెన్స్ బ్యాంక్ ఖాతా, రూపే కార్డు, ₹2 లక్షల ప్రమాద బీమా మరియు ఓవర్‌డ్రాఫ్ట్ సౌకర్యం.",
+      "hi": "शून्य शेष बचत खाता, रुपे डेबिट कार्ड, ₹2 लाख दुर्घटना बीमा और ओवरड्राफ्ट सुविधा।"
+    },
+    "eligibility": {
+      "min_age": 10,
+      "max_age": null,
+      "occupations": null,
+      "gender": null,
+      "max_income_monthly": null,
+      "required_flags": null,
+      "target_states": null
+    },
+    "documents_needed": {
+      "en": ["Aadhaar card", "PAN card (or Form 60)", "Passport size photo"],
+      "te": ["ఆధార్ కార్డు", "పాన్ కార్డు (లేదా ఫారమ్ 60)", "పాస్‌పోర్ట్ సైజు ఫోటో"],
+      "hi": ["आधार कार्ड", "पैन कार्ड (या फॉर्म 60)", "पासपोर्ट साइज फोटो"]
+    },
+    "where_to_apply": {
+      "en": "Visit any commercial bank branch, regional rural bank, or Bank Mitra (CSC / customer service point).",
+      "te": "ఏదైనా ప్రభుత్వ లేదా ప్రైవేట్ బ్యాంక్ శాఖ లేదా బ్యాంక్ మిత్ర కేంద్రాన్ని సందర్శించండి.",
+      "hi": "किसी भी बैंक शाखा या बैंक मित्र (ग्राहक सेवा केंद्र) पर जाएं।"
+    },
+    "official_url": "https://pmjdy.gov.in",
+    "source_url": "https://pmjdy.gov.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "pmuy",
+    "name": {
+      "en": "Pradhan Mantri Ujjwala Yojana (PMUY)",
+      "te": "ప్రధాన మంత్రి ఉజ్జ్వల యోజన",
+      "hi": "प्रधानमंत्री उज्ज्वला योजना"
+    },
+    "description": {
+      "en": "Deposit-free LPG cylinder connection provided to adult women from poor and low-income households.",
+      "te": "పేద మరియు తక్కువ ఆదాయ కుటుంబాలలోని మహిళలకు డిపాజిట్ లేని ఉచిత ఎల్‌పీజీ గ్యాస్ కనెక్షన్.",
+      "hi": "गरीब और कम आय वाले परिवारों की वयस्क महिलाओं को जमा-मुक्त एलपीजी गैस कनेक्शन।"
+    },
+    "eligibility": {
+      "min_age": 18,
+      "max_age": null,
+      "occupations": null,
+      "gender": "female",
+      "max_income_monthly": 20000,
+      "required_flags": ["woman", "bpl"],
+      "target_states": null
+    },
+    "documents_needed": {
+      "en": ["BPL Ration Card containing applicant's name", "Aadhaar of applicant and family members", "Bank passbook"],
+      "te": ["దరఖాస్తుదారు పేరున్న బిపిఎల్ రేషన్ కార్డు", "ఆధార్ కార్డు", "బ్యాంక్ పాస్‌బుక్"],
+      "hi": ["आवेदक के नाम वाला बीपीएल राशन कार्ड", "आधार कार्ड", "बैंक पासबुक"]
+    },
+    "where_to_apply": {
+      "en": "Apply at any authorized LPG distributor (Indane, Bharatgas, HP Gas) or online at pmuy.gov.in.",
+      "te": "సమీపంలోని ఎల్‌పీజీ గ్యాస్ డిస్ట్రిబ్యూటర్ (ఇండేన్, భారత్‌గ్యాస్, హెచ్‌పీ) వద్ద దరఖాస్తు చేయండి.",
+      "hi": "नजदीकी एलपीजी वितरक (इंडेन, भारतगैस, एचपी गैस) के पास या pmuy.gov.in पर ऑनलाइन आवेदन करें।"
+    },
+    "official_url": "https://pmuy.gov.in",
+    "source_url": "https://pmuy.gov.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "pmmvy",
+    "name": {
+      "en": "Pradhan Mantri Matru Vandana Yojana (PMMVY)",
+      "te": "ప్రధాన మంత్రి మాతృ వందన యోజన",
+      "hi": "प्रधानमंत्री मातृ वंदना योजना"
+    },
+    "description": {
+      "en": "Maternity cash incentive of ₹5,000 for pregnant women and lactating mothers for health checkups and nutrition.",
+      "te": "గర్భిణీ స్త్రీలు మరియు బాలింతలకు పోషకాహారం మరియు ఆరోగ్య పరీక్షల కోసం ₹5,000 వరకు నగదు సాయం.",
+      "hi": "गर्भवती महिलाओं और स्तनपान कराने वाली माताओं को पोषण और स्वास्थ्य जांच के लिए ₹5,000 की वित्तीय सहायता।"
+    },
+    "eligibility": {
+      "min_age": 19,
+      "max_age": null,
+      "occupations": null,
+      "gender": "female",
+      "max_income_monthly": 25000,
+      "required_flags": ["woman"],
+      "target_states": null
+    },
+    "documents_needed": {
+      "en": ["Mother-Child Protection (MCP) card", "Aadhaar of mother and husband", "Bank account linked with Aadhaar"],
+      "te": ["తల్లీ పిల్లల సంరక్షణ (ఎంసీపీ) కార్డు", "తల్లి మరియు భర్త ఆధార్ కార్డులు", "ఆధార్ లింక్ అయిన బ్యాంక్ ఖాతా"],
+      "hi": ["मातृ-शिशु संरक्षण (एमसीपी) कार्ड", "माता और पति का आधार कार्ड", "आधार से जुड़ा बैंक खाता"]
+    },
+    "where_to_apply": {
+      "en": "Register at nearest Anganwadi Centre (AWC) or authorized government health facility.",
+      "te": "సమీప అంగన్‌వాడీ కేంద్రం లేదా ప్రాథమిక ఆరోగ్య కేంద్రం (పీహెచ్‌సీ) లో నమోదు చేసుకోండి.",
+      "hi": "नजदीकी आंगनवाड़ी केंद्र या सरकारी प्राथमिक स्वास्थ्य केंद्र में पंजीकरण कराएं।"
+    },
+    "official_url": "https://pmmvy.wcd.gov.in",
+    "source_url": "https://wcd.nic.in/schemes/pradhan-mantri-matru-vandana-yojana",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "pm-svanidhi",
+    "name": {
+      "en": "PM Street Vendor's AtmaNirbhar Nidhi (PM SVANidhi)",
+      "te": "పీఎం స్వనిధి (వీధి వ్యాపారుల రుణ పథకం)",
+      "hi": "पीएम स्वनिधि (स्ट्रीट वेंडर योजना)"
+    },
+    "description": {
+      "en": "Collateral-free working capital micro-credit loan starting from ₹10,000 up to ₹50,000 with interest subsidy for urban street vendors and shopkeepers.",
+      "te": "వీధి వ్యాపారులు మరియు చిరు వ్యాపారులకు ₹10,000 నుండి ₹50,000 వరకు పూచీకత్తు లేని సులభమైన వర్కింగ్ క్యాపిటల్ రుణం.",
+      "hi": "शहरी रेहड़ी-पटरी विक्रेताओं और छोटे दुकानदारों के लिए ₹10,000 से ₹50,000 तक का संपार्श्विक-मुक्त सस्ता कार्यशील पूंजी ऋण।"
+    },
+    "eligibility": {
+      "min_age": 18,
+      "max_age": null,
+      "occupations": ["shopkeeper", "worker"],
+      "gender": null,
+      "max_income_monthly": null,
+      "required_flags": ["worker"],
+      "target_states": null
+    },
+    "documents_needed": {
+      "en": ["Aadhaar card", "Vending Certificate / Identity Card from Urban Local Body (ULB)", "Bank account details"],
+      "te": ["ఆధార్ కార్డు", "పురపాలక సంఘం జారీ చేసిన వ్యాపార గుర్తింపు కార్డు", "బ్యాంక్ ఖాతా వివరాలు"],
+      "hi": ["आधार कार्ड", "शहरी स्थानीय निकाय द्वारा जारी वेंडिंग प्रमाण पत्र / पहचान पत्र", "बैंक खाता विवरण"]
+    },
+    "where_to_apply": {
+      "en": "Apply online at pmsvanidhi.mohua.gov.in or visit a nearby CSC / bank branch or municipal office.",
+      "te": "pmsvanidhi.mohua.gov.in లేదా సమీప మున్సిపల్ కార్యాలయం / మీసేవా కేంద్రంలో దరఖాస్తు చేయండి.",
+      "hi": "pmsvanidhi.mohua.gov.in पर या स्थानीय नगर पालिका कार्यालय / सीएससी केंद्र में आवेदन करें।"
+    },
+    "official_url": "https://pmsvanidhi.mohua.gov.in",
+    "source_url": "https://pmsvanidhi.mohua.gov.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "pmay-urban-gramin",
+    "name": {
+      "en": "Pradhan Mantri Awas Yojana (PMAY)",
+      "te": "ప్రధాన మంత్రి ఆవాస్ యోజన",
+      "hi": "प्रधानमंत्री आवास योजना"
+    },
+    "description": {
+      "en": "Financial subsidy and assistance to build a permanent pucca house for low-income and homeless families.",
+      "te": "సొంత ఇల్లు లేని పేద మరియు తక్కువ ఆదాయ కుటుంబాలకు పక్కా ఇల్లు నిర్మించుకోవడానికి ప్రభుత్వ ఆర్థిక సాయం.",
+      "hi": "कम आय वाले और बेघर परिवारों को पक्का मकान बनाने के लिए सरकारी वित्तीय सहायता और सब्सिडी।"
+    },
+    "eligibility": {
+      "min_age": 18,
+      "max_age": null,
+      "occupations": null,
+      "gender": null,
+      "max_income_monthly": 25000,
+      "required_flags": ["bpl"],
+      "target_states": null
+    },
+    "documents_needed": {
+      "en": ["Aadhaar cards of all family members", "Income certificate / BPL Ration Card", "Land documents or affidavit of no pucca house", "Bank passbook"],
+      "te": ["కుటుంబ సభ్యుల ఆధార్ కార్డులు", "ఆదాయ ధృవీకరణ / రేషన్ కార్డు", "స్థలం వివరాలు లేదా పక్కా ఇల్లు లేదని అఫిడవిట్", "బ్యాంక్ పాస్‌బుక్"],
+      "hi": ["परिवार के सभी सदस्यों का आधार", "आय प्रमाण पत्र / राशन कार्ड", "जमीन के दस्तावेज या पक्के मकान न होने का हलफनामा", "बैंक खाता"]
+    },
+    "where_to_apply": {
+      "en": "Gram Panchayat or Ward Sachivalayam / Urban Local Body office or pmaymis.gov.in.",
+      "te": "గ్రామ / వార్డు సచివాలయం లేదా మున్సిపల్ కార్యాలయంలో దరఖాస్తు చేసుకోవచ్చు.",
+      "hi": "ग्राम पंचायत / वार्ड कार्यालय / नगर पालिका या pmaymis.gov.in पर आवेदन करें।"
+    },
+    "official_url": "https://pmaymis.gov.in",
+    "source_url": "https://pmaymis.gov.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "ap-rythu-sevalu",
+    "name": {
+      "en": "Andhra Pradesh Farmer Assistance (Rythu Bharosa Support)",
+      "te": "ఆంధ్రప్రదేశ్ రైతు భరోసా సాయం",
+      "hi": "आंध्र प्रदेश किसान सहायता (रैतु भरोसा सहयोग)"
+    },
+    "description": {
+      "en": "State agricultural investment and input support for cultivating farmers including tenant farmers in Andhra Pradesh.",
+      "te": "ఆంధ్రప్రదేశ్‌లోని సాగుదారులకు మరియు కౌలు రైతులకు వ్యవసాయ పెట్టుబడి సహాయం మరియు బీమా రక్షణ.",
+      "hi": "आंध्र प्रदेश में पट्टेदार और जोतदार किसानों के लिए फसल इनपुट और कृषि निवेश सहायता।"
+    },
+    "eligibility": {
+      "min_age": 18,
+      "max_age": null,
+      "occupations": ["farmer"],
+      "gender": null,
+      "max_income_monthly": null,
+      "required_flags": ["farmer"],
+      "target_states": ["Andhra Pradesh", "AP"]
+    },
+    "documents_needed": {
+      "en": ["Aadhaar card", "Pattadar passbook or CCRC (for tenant farmers)", "Bank account linked with Aadhaar"],
+      "te": ["ఆధార్ కార్డు", "పట్టాదారు పాస్‌బుక్ లేదా సిసిఆర్‌సి కార్డు (కౌలు రైతులు)", "బ్యాంక్ పాస్‌బుక్"],
+      "hi": ["आधार कार्ड", "पट्टा पासबुक या किरायेदारी कार्ड (सीसीआरसी)", "आधार लिंक बैंक खाता"]
+    },
+    "where_to_apply": {
+      "en": "Visit your local Rythu Bharosa Kendram (RBK) or Village Sachivalayam in Andhra Pradesh.",
+      "te": "మీ సమీప రైతు భరోసా కేంద్రం (RBK) లేదా గ్రామ సచివాలయాన్ని సంప్రదించండి.",
+      "hi": "आंध्र प्रदेश में अपने नजदीकी रैतु भरोसा केंद्र (आरबीके) या ग्राम सचिवालय पर संपर्क करें।"
+    },
+    "official_url": "https://ysrrythubharosa.ap.gov.in",
+    "source_url": "https://ysrrythubharosa.ap.gov.in",
+    "last_verified": "2026-11-01"
+  }
+]
