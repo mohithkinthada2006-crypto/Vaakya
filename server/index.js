@@ -11,6 +11,7 @@ const http = require('http');
 const { parseProfile } = require('./parser');
 const { matchSchemes } = require('./schemes');
 const { ensureHistoryFile, getHistory, addHistory, deleteHistory } = require('./history');
+const { rewriteMessage } = require('./rewriter');
 
 const app = express();
 const PORT = parseInt(process.env.PORT, 10) || 3000;
@@ -144,6 +145,39 @@ app.post('/api/match', (req, res) => {
   } catch (err) {
     console.error('Error in /api/match:', err);
     res.status(500).json({ error: 'Failed to match schemes' });
+  }
+});
+
+// POST /api/rewrite - Formal Message Mode endpoint
+app.post('/api/rewrite', async (req, res) => {
+  try {
+    const { transcript, sourceLanguage, outputLanguage, mode, instruction, currentMessage } = req.body || {};
+
+    if (!transcript || typeof transcript !== 'string' || transcript.trim().length === 0) {
+      return res.status(400).json({ error: 'Transcript is required and must be a non-empty string' });
+    }
+
+    if (transcript.length > 2000) {
+      return res.status(400).json({ error: 'Transcript cannot exceed 2000 characters' });
+    }
+
+    const result = await rewriteMessage({
+      transcript,
+      sourceLanguage: sourceLanguage || 'te-IN',
+      outputLanguage: outputLanguage || 'en',
+      mode: mode || 'formal',
+      instruction: instruction || '',
+      currentMessage: currentMessage || '',
+      apiKey: LLM_API_KEY
+    });
+
+    res.json({
+      status: result.success ? 'success' : 'fallback',
+      ...result
+    });
+  } catch (err) {
+    console.error('Error in /api/rewrite:', err);
+    res.status(500).json({ error: 'Failed to process rewrite request', message: err.message });
   }
 });
 

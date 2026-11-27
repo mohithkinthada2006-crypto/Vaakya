@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="te">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vaakya Dictation</title>
+  <title>Vaakya — Voice Assistant</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -12,8 +12,8 @@
       <div class="header-brand">
         <span class="brand-icon" aria-hidden="true">🎙️</span>
         <div>
-          <h1 id="lbl-title">Vaakya Dictation</h1>
-          <p id="lbl-tagline" class="tagline">Voice typing for any text box</p>
+          <h1 id="lbl-title">వాక్య (Vaakya)</h1>
+          <p id="lbl-tagline" class="tagline">వాయిస్ టైపింగ్ & ఫార్మల్ సందేశాలు</p>
         </div>
       </div>
     </header>
@@ -22,45 +22,64 @@
       <!-- Big Toggle Switch Section -->
       <div class="toggle-card">
         <div class="toggle-label-row">
-          <span id="lbl-tab-dictation" class="toggle-title">Dictation for this tab</span>
+          <span id="lbl-tab-dictation" class="toggle-title">ఈ ట్యాబ్‌లో డిక్టేషన్</span>
           <span id="dictation-status-badge" class="status-badge off">OFF</span>
         </div>
         <div class="switch-wrapper">
           <label class="switch" for="toggle-dictation">
-            <input type="checkbox" id="toggle-dictation" aria-label="Toggle Dictation for this tab">
+            <input type="checkbox" id="toggle-dictation" aria-label="Toggle Vaakya for this tab">
             <span class="slider"></span>
           </label>
         </div>
       </div>
 
-      <!-- Status line -->
-      <div id="status-line" class="status-message info">
-        Checking status...
+      <!-- Mode selection: Dictation vs Formal Message Mode -->
+      <div class="form-group">
+        <label class="control-label" id="lbl-mode">మోడ్ (Mode)</label>
+        <div class="mode-pills">
+          <button type="button" class="pill-btn active" id="btn-mode-dictation">డిక్టేషన్ (Dictation)</button>
+          <button type="button" class="pill-btn" id="btn-mode-formal">ఫార్మల్ (Formal)</button>
+        </div>
       </div>
 
-      <!-- Language selector -->
+      <!-- Language selector (Telugu default) -->
       <div class="form-group">
-        <label for="lang-select" id="lbl-lang-select" class="control-label">Spoken Language</label>
+        <label for="lang-select" id="lbl-lang-select" class="control-label">మాట్లాడే భాష (Spoken Language)</label>
         <select id="lang-select" class="select-control">
-          <option value="te-IN">తెలుగు (Telugu)</option>
-          <option value="hi-IN">हिन्दी (Hindi)</option>
-          <option value="en-IN" selected>English (India)</option>
+          <option value="te-IN" selected>తెలుగు (Telugu - te-IN)</option>
+          <option value="hi-IN">हिन्दी (Hindi - hi-IN)</option>
+          <option value="en-IN">English (India - en-IN)</option>
         </select>
       </div>
 
-      <!-- Voice command: say 'send' to send -->
+      <!-- Formal Output Language (shown in Formal Mode) -->
+      <div class="form-group" id="formal-lang-group" style="display: none;">
+        <label for="formal-out-select" class="control-label">ఫార్మల్ అవుట్‌పుట్ భాష (Output Language)</label>
+        <select id="formal-out-select" class="select-control">
+          <option value="en" selected>Formal English (ఇంగ్లీష్)</option>
+          <option value="te">Formal Telugu (తెలుగు)</option>
+          <option value="same">Keep as Spoken (యథాతథంగా)</option>
+        </select>
+      </div>
+
+      <!-- Voice command: say 'send' to send (OFF by default) -->
       <div class="checkbox-group">
         <label class="checkbox-label" for="chk-send-command">
           <input type="checkbox" id="chk-send-command">
-          <span id="lbl-send-command">Say 'send' to send the message</span>
+          <span id="lbl-send-command">'పంపు' అని చెప్పి మెసేజ్ పంపండి (Voice Send)</span>
         </label>
+      </div>
+
+      <!-- Status line -->
+      <div id="status-line" class="status-message info">
+        సిద్ధంగా ఉంది (Ready)
       </div>
 
       <!-- Help & Shortcut reminder -->
       <div class="popup-footer-info">
-        <span class="shortcut-pill" id="lbl-shortcut">Shortcut: Alt+Shift+V</span>
+        <span class="shortcut-pill" id="lbl-shortcut">షార్ట్‌కట్: Alt+Shift+V</span>
         <a href="http://localhost:3000/extension.html" target="_blank" rel="noopener noreferrer" class="test-link" id="lbl-test-link">
-          Open Test Area ↗
+          టెస్ట్ ఏరియా ↗
         </a>
       </div>
     </main>

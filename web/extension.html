@@ -281,31 +281,69 @@
 
         <!-- Simulation Bar -->
         <div class="sim-bar">
-          <strong>🧪 Speech Simulator (Fires CustomEvent "vaakya-test-insert"):</strong>
+          <strong>🧪 Speech Simulator (Fires CustomEvent "vaakya-test-insert" through Production Pipeline):</strong>
           <p style="font-size: 14px; margin-top: 4px; color: var(--text-secondary);">
             Click into the mock chat box (or any test box above) first, then click any simulation button below:
           </p>
+
+          <div style="margin-top: 10px; font-weight: 700; font-size: 13px; color: #1e3a8a;">1. Dictation Mode Simulations:</div>
           <div class="sim-buttons-row">
             <button type="button" class="btn-primary btn-sim" data-text="నమస్తే మీరు ఎలా ఉన్నారు">
-              🗣️ Simulate Telugu speech ("నమస్తే మీరు ఎలా ఉన్నారు")
+              🗣️ Telugu speech ("నమస్తే మీరు ఎలా ఉన్నారు")
             </button>
             <button type="button" class="btn-primary btn-sim" data-text="नमस्ते आप कैसे हैं">
-              🗣️ Simulate Hindi speech ("नमस्ते आप कैसे हैं")
+              🗣️ Hindi speech ("नमस्ते आप कैसे हैं")
             </button>
-            <button type="button" class="btn-primary btn-sim" data-text="hello">
-              🗣️ Simulate English speech ("hello")
+            <button type="button" class="btn-primary btn-sim" data-text="Hello, how are you?">
+              🗣️ English speech ("Hello, how are you?")
             </button>
+          </div>
+
+          <div style="margin-top: 12px; font-weight: 700; font-size: 13px; color: #1e3a8a;">2. Voice Send Command Simulations:</div>
+          <div class="sim-buttons-row">
             <button type="button" class="btn-secondary btn-sim" data-text="send it">
-              🚀 Simulate: "send it"
+              🚀 English send: "send it"
             </button>
             <button type="button" class="btn-secondary btn-sim" data-text="పంపు">
-              🚀 Simulate: "పంపు"
+              🚀 Telugu send: "పంపు"
             </button>
             <button type="button" class="btn-secondary btn-sim" data-text="भेजो">
-              🚀 Simulate: "भेजो"
+              🚀 Hindi send: "भेजो"
             </button>
             <button type="button" class="btn-primary btn-sim" data-text="hello how are you send it">
-              💬🚀 Simulate: "hello how are you send it"
+              💬🚀 Combined: "hello how are you send it"
+            </button>
+            <button type="button" class="btn-primary btn-sim" data-text="నమస్తే పంపు">
+              💬🚀 Combined: "నమస్తే పంపు"
+            </button>
+            <button type="button" class="btn-secondary btn-sim" id="btn-sim-ambiguous" data-text="I will send it tomorrow">
+              ⚠️ Safety: "I will send it tomorrow" (Not sent)
+            </button>
+          </div>
+
+          <div style="margin-top: 12px; font-weight: 700; font-size: 13px; color: #1e3a8a;">3. Edge Case & Safety Simulations:</div>
+          <div class="sim-buttons-row">
+            <button type="button" class="btn-secondary btn-sim" data-text="">
+              ⛔ Empty message simulation ("")
+            </button>
+            <button type="button" class="btn-secondary btn-sim" id="btn-sim-repeat" data-text="నమస్తే">
+              🔁 Repeated identical speech ("నమస్తే" x2)
+            </button>
+          </div>
+
+          <div style="margin-top: 12px; font-weight: 700; font-size: 13px; color: #1e3a8a;">4. Formal Message Mode Simulations:</div>
+          <div class="sim-buttons-row">
+            <button type="button" class="btn-primary btn-sim" data-text="Sir, naaku repu fever undi, nenu class ki raalenu, leave ivvandi.">
+              🎓 Formal Speech: "Sir, naaku repu fever undi, nenu class ki raalenu, leave ivvandi."
+            </button>
+            <button type="button" class="btn-secondary btn-sim" data-text="Chinnaga cheyyi">
+              ✨ Refinement: "Chinnaga cheyyi" (Shorter)
+            </button>
+            <button type="button" class="btn-secondary btn-sim" data-text="Inka polite ga">
+              ✨ Refinement: "Inka polite ga" (More polite)
+            </button>
+            <button type="button" class="btn-secondary btn-sim" data-text="Manager ki soft ga">
+              ✨ Refinement: "Manager ki soft ga"
             </button>
           </div>
         </div>

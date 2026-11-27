@@ -1,7 +1,13 @@
 /**
  * extension/content.js
- * Content script for Vaakya Dictation.
- * Injects isolated Shadow DOM floating UI and manages speech recognition into active inputs.
+ * Production-ready Content Script for Vaakya.
+ * Supports:
+ * - Mode 1: Dictation Mode (exact speech-to-text without rewrites)
+ * - Mode 2: Formal Message Mode (AI message polishing, tone refinement, multi-language output)
+ * - Modular Speech Recognition Provider architecture
+ * - Unicode-safe Indic text insertion (Telugu, Hindi, English)
+ * - Safe WhatsApp Web integration with active chat validation
+ * - Green & White high-contrast modern floating UI (draggable, minimizable)
  */
 
 (function () {
@@ -17,67 +23,99 @@
     normalizeLang,
     isSendCommand,
     splitTrailingSend,
+    isRefinementCommand,
     extractFinalTranscripts,
     isEditable,
     getEditableRoot,
     createRestartRateLimiter,
-    insertText
+    insertText,
+    isWhatsAppWeb,
+    isWhatsAppChatActive,
+    getWhatsAppComposer
   } = Helpers;
 
-  // Tab-level in-memory state
+  // --- Tab State ---
   let enabled = false;
   let listening = false;
   let lastTarget = null;
-  let currentLang = 'en-IN';
-  let sendCommandEnabled = true;
+  let currentLang = 'te-IN'; // Default: Telugu
+  let currentMode = 'dictation'; // 'dictation' | 'formal'
+  let formalOutputLang = 'en'; // 'en' (Formal English), 'te' (Formal Telugu), 'same' (Keep as Spoken)
+  let sendCommandEnabled = false; // Voice-send is OFF by default
+  let isMinimized = false;
+
+  // Conversation & Refinement State for Formal Message Mode
+  const conversationState = {
+    originalTranscript: '',
+    generatedMessage: '',
+    previousMessages: [],
+    version: 1,
+    isEditing: false
+  };
+
+  // Duplicate transcript prevention tracker
+  let lastProcessedTranscript = '';
+  let lastProcessedTimestamp = 0;
+
+  // Timing & Limiting
   let bubbleTimeout = null;
   let silenceTimer = null;
-
   const restartLimiter = createRestartRateLimiter ? createRestartRateLimiter(5, 10000) : null;
 
-  // Feature detection
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const isSupported = Boolean(SpeechRecognition);
-  let recognition = null;
-
-  // Helper for localized strings
+  // Local helper for localized strings
   function getI18nText(key) {
-    const dict = (i18n && i18n[currentLang]) ? i18n[currentLang] : (i18n ? i18n['en-IN'] : {});
-    return dict[key] || key;
+    const dict = (i18n && i18n[currentLang]) ? i18n[currentLang] : (i18n ? i18n['te-IN'] : {});
+    return dict[key] || (i18n && i18n['en-IN'] ? i18n['en-IN'][key] : key);
   }
 
   // --- Load Initial Storage Settings BEFORE Speech Recognition Starts ---
   try {
     if (chrome && chrome.storage && chrome.storage.local) {
-      chrome.storage.local.get(['lang', 'sendCommand'], function (result) {
+      chrome.storage.local.get(['lang', 'sendCommand', 'mode', 'formalOutputLang'], function (result) {
         if (result && result.lang) {
-          currentLang = normalizeLang ? normalizeLang(result.lang) : result.lang;
+          currentLang = normalizeLang ? normalizeLang(result.lang, 'te-IN') : result.lang;
         } else {
-          currentLang = 'en-IN';
+          currentLang = 'te-IN';
         }
+
         if (result && typeof result.sendCommand === 'boolean') {
           sendCommandEnabled = result.sendCommand;
         } else {
-          sendCommandEnabled = true;
+          sendCommandEnabled = false;
         }
+
+        if (result && (result.mode === 'dictation' || result.mode === 'formal')) {
+          currentMode = result.mode;
+        }
+
+        if (result && result.formalOutputLang) {
+          formalOutputLang = result.formalOutputLang;
+        }
+
         updateUI();
       });
 
       chrome.storage.onChanged.addListener(function (changes, area) {
         if (area === 'local') {
-          let langChanged = false;
+          let needsRestart = false;
           if (changes.lang && changes.lang.newValue) {
-            const newLang = normalizeLang ? normalizeLang(changes.lang.newValue) : changes.lang.newValue;
+            const newLang = normalizeLang ? normalizeLang(changes.lang.newValue, 'te-IN') : changes.lang.newValue;
             if (newLang !== currentLang) {
               currentLang = newLang;
-              langChanged = true;
+              needsRestart = true;
             }
           }
           if (changes.sendCommand && typeof changes.sendCommand.newValue === 'boolean') {
             sendCommandEnabled = changes.sendCommand.newValue;
           }
+          if (changes.mode && changes.mode.newValue) {
+            currentMode = changes.mode.newValue;
+          }
+          if (changes.formalOutputLang && changes.formalOutputLang.newValue) {
+            formalOutputLang = changes.formalOutputLang.newValue;
+          }
 
-          if (langChanged) {
+          if (needsRestart) {
             restartRecognitionWithNewLang();
           } else {
             updateUI();
@@ -96,30 +134,96 @@
       try {
         const path = event.composedPath ? event.composedPath() : [event.target];
         const targetNode = path[0] || event.target;
-        const root = getEditableRoot(targetNode);
-        if (root && isEditable(root)) {
+        const root = getEditableRoot ? getEditableRoot(targetNode) : targetNode;
+        if (root && isEditable && isEditable(root)) {
           lastTarget = root;
         }
       } catch (e) {
         console.warn('[Vaakya] focusin tracking error:', e);
       }
     },
-    true // Capture phase
+    true
   );
 
-  // --- Create Shadow DOM Floating Widget ---
+  // --- Modular Speech Recognition Architecture ---
+  class WebSpeechProvider {
+    constructor() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      this.isSupported = Boolean(SR);
+      this.recognition = null;
+      this.SR = SR;
+    }
+
+    createInstance(callbacks) {
+      if (!this.isSupported) return null;
+      try {
+        const rec = new this.SR();
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+
+        rec.onstart = callbacks.onStart;
+        rec.onresult = callbacks.onResult;
+        rec.onerror = callbacks.onError;
+        rec.onend = callbacks.onEnd;
+
+        this.recognition = rec;
+        return rec;
+      } catch (e) {
+        console.warn('[Vaakya] SpeechProvider init error:', e);
+        return null;
+      }
+    }
+
+    start(lang) {
+      if (!this.recognition) return;
+      this.recognition.lang = lang;
+      this.recognition.start();
+    }
+
+    stop() {
+      if (this.recognition) {
+        try {
+          this.recognition.stop();
+        } catch (e) {}
+      }
+    }
+
+    abort() {
+      if (this.recognition) {
+        try {
+          this.recognition.abort();
+        } catch (e) {}
+        this.recognition = null;
+      }
+    }
+  }
+
+  const speechProvider = new WebSpeechProvider();
+  const isSupported = speechProvider.isSupported;
+
+  // --- Shadow DOM Floating Widget (Green & White Theme) ---
   let host = null;
   let shadow = null;
   let widgetContainer = null;
   let micBtn = null;
-  let statusBubble = null;
+  let statusBadge = null;
   let statusText = null;
+  let modeToggleBtn = null;
+  let langSelectEl = null;
+  let voiceSendPill = null;
+  let cardBox = null;
+  let transcriptBox = null;
+  let formalBox = null;
+  let formalTextarea = null;
+  let formalControlsRow = null;
+  let outputLangSelect = null;
 
   function createFloatingUI() {
     try {
       if (host) return;
 
-      host = document.createElement('vaakya-dictation-host');
+      host = document.createElement('vaakya-host');
       host.style.all = 'initial';
       host.style.position = 'fixed';
       host.style.bottom = '24px';
@@ -127,237 +231,607 @@
       host.style.zIndex = '2147483647';
       host.style.pointerEvents = 'none';
 
-      // Closed-mode Shadow DOM to isolate styles from the page
       shadow = host.attachShadow({ mode: 'closed' });
 
       const style = document.createElement('style');
       style.textContent = `
-        :host {
-          all: initial;
-        }
-        .vaakya-widget {
+        :host { all: initial; }
+        .vaakya-wrap {
           display: flex;
           flex-direction: column;
           align-items: flex-end;
-          gap: 8px;
+          gap: 10px;
           pointer-events: auto;
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          font-family: "Noto Sans Telugu", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
           user-select: none;
         }
-        .vaakya-bubble {
-          max-width: 300px;
-          background: #111827;
-          color: #f9fafb;
-          font-size: 13px;
-          line-height: 1.4;
-          font-weight: 500;
-          padding: 8px 12px;
+
+        /* Card container (Green & White Theme) */
+        .vaakya-card {
+          width: 360px;
+          max-width: calc(100vw - 32px);
+          background: #ffffff;
+          border: 2px solid #86efac;
+          border-radius: 16px;
+          box-shadow: 0 10px 25px -5px rgba(22, 101, 52, 0.2), 0 8px 10px -6px rgba(22, 101, 52, 0.1);
+          padding: 14px 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          color: #14532d;
+          box-sizing: border-box;
+          transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+
+        .vaakya-card.minimized {
+          display: none;
+        }
+
+        /* Header */
+        .card-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          border-bottom: 1px solid #dcfce7;
+          padding-bottom: 8px;
+          cursor: move;
+        }
+        .brand-title {
+          font-size: 17px;
+          font-weight: 800;
+          color: #15803d;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .btn-icon-sm {
+          background: #f0fdf4;
+          border: 1px solid #bbf7d0;
+          color: #166534;
           border-radius: 8px;
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-          word-break: break-word;
-          opacity: 0;
-          transform: translateY(6px);
-          transition: opacity 0.2s ease, transform 0.2s ease;
-          pointer-events: none;
+          padding: 4px 8px;
+          font-size: 13px;
+          cursor: pointer;
+          font-weight: 700;
         }
-        .vaakya-bubble.visible {
-          opacity: 1;
-          transform: translateY(0);
+        .btn-icon-sm:hover {
+          background: #dcfce7;
         }
-        .vaakya-bubble.interim {
-          color: #93c5fd;
-          font-style: italic;
+
+        /* Mode & Language Selector Row */
+        .controls-row {
+          display: flex;
+          gap: 8px;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
         }
-        .vaakya-bubble.heard {
-          background: #1e3a8a;
-          color: #dbeafe;
-          border: 1px solid #3b82f6;
+        .mode-toggle-group {
+          display: flex;
+          background: #f0fdf4;
+          border: 1px solid #bbf7d0;
+          border-radius: 20px;
+          padding: 2px;
         }
-        .vaakya-bubble.error {
-          background: #7f1d1d;
-          color: #fef2f2;
-          border: 1px solid #ef4444;
+        .mode-btn {
+          background: none;
+          border: none;
+          font-size: 13px;
+          font-weight: 700;
+          color: #166534;
+          padding: 5px 12px;
+          border-radius: 18px;
+          cursor: pointer;
+          transition: background 0.15s ease, color 0.15s ease;
         }
-        .vaakya-mic-btn {
-          width: 56px;
-          height: 56px;
-          min-width: 48px;
-          min-height: 48px;
-          border-radius: 50%;
-          border: 3px solid #ffffff;
-          background-color: #0b4f8a;
+        .mode-btn.active {
+          background: #16a34a;
           color: #ffffff;
+        }
+
+        .select-sm {
+          background: #ffffff;
+          border: 1px solid #86efac;
+          border-radius: 8px;
+          color: #166534;
+          font-size: 13px;
+          font-weight: 700;
+          padding: 4px 8px;
+          cursor: pointer;
+          outline: none;
+        }
+
+        /* Status and Live Indicator */
+        .status-strip {
+          font-size: 14px;
+          font-weight: 600;
+          color: #166534;
+          background: #f0fdf4;
+          border-left: 4px solid #22c55e;
+          padding: 6px 10px;
+          border-radius: 4px;
+          word-break: break-word;
+          line-height: 1.4;
+        }
+        .status-strip.error {
+          border-left-color: #ef4444;
+          background: #fef2f2;
+          color: #991b1b;
+        }
+        .status-strip.rewriting {
+          border-left-color: #3b82f6;
+          background: #eff6ff;
+          color: #1e40af;
+        }
+
+        /* Message Preview Boxes */
+        .box-title {
+          font-size: 12px;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          color: #15803d;
+          margin-bottom: 4px;
+        }
+        .transcript-text {
+          font-size: 16px;
+          line-height: 1.4;
+          color: #1f2937;
+          background: #f9fafb;
+          border: 1px solid #e5e7eb;
+          border-radius: 8px;
+          padding: 8px 10px;
+          min-height: 40px;
+          max-height: 120px;
+          overflow-y: auto;
+          word-break: break-word;
+        }
+
+        .formal-container {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .formal-textarea {
+          width: 100%;
+          min-height: 70px;
+          max-height: 150px;
+          font-size: 16px;
+          line-height: 1.4;
+          color: #14532d;
+          background: #f0fdf4;
+          border: 2px solid #86efac;
+          border-radius: 8px;
+          padding: 8px 10px;
+          box-sizing: border-box;
+          font-family: inherit;
+          resize: vertical;
+          outline: none;
+        }
+        .formal-textarea:focus {
+          border-color: #16a34a;
+        }
+
+        /* Action Buttons Row */
+        .action-buttons-row {
+          display: flex;
+          gap: 8px;
+          align-items: center;
+          justify-content: flex-end;
+          flex-wrap: wrap;
+        }
+        .btn-action {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          padding: 6px 14px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 700;
+          cursor: pointer;
+          border: 1px solid transparent;
+          transition: all 0.15s ease;
+        }
+        .btn-action.primary {
+          background: #16a34a;
+          color: #ffffff;
+        }
+        .btn-action.primary:hover {
+          background: #15803d;
+        }
+        .btn-action.secondary {
+          background: #f0fdf4;
+          color: #166534;
+          border-color: #bbf7d0;
+        }
+        .btn-action.secondary:hover {
+          background: #dcfce7;
+        }
+
+        /* Voice-send Pill */
+        .voice-send-pill {
+          font-size: 12px;
+          font-weight: 700;
+          padding: 4px 10px;
+          border-radius: 14px;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          border: 1px solid #bbf7d0;
+          background: #f0fdf4;
+          color: #166534;
+        }
+        .voice-send-pill.on {
+          background: #dcfce7;
+          border-color: #4ade80;
+          color: #15803d;
+        }
+
+        /* Large Floating Mic Button */
+        .mic-fab-wrap {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+        .vaakya-mic-fab {
+          width: 60px;
+          height: 60px;
+          border-radius: 50%;
+          background: #16a34a;
+          color: #ffffff;
+          border: 3px solid #ffffff;
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
-          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-          transition: background-color 0.2s ease, transform 0.15s ease;
+          box-shadow: 0 4px 16px rgba(22, 101, 52, 0.35);
+          transition: transform 0.15s ease, background-color 0.2s ease;
           outline: none;
-          touch-action: manipulation;
         }
-        .vaakya-mic-btn:hover {
-          transform: scale(1.06);
-          background-color: #083c6c;
+        .vaakya-mic-fab:hover {
+          transform: scale(1.07);
+          background-color: #15803d;
         }
-        .vaakya-mic-btn.listening {
+        .vaakya-mic-fab.listening {
           background-color: #dc2626;
-          border-color: #fecaca;
-          animation: vaakya-pulse 1.4s infinite;
+          border-color: #fca5a5;
+          animation: vaakya-pulse 1.3s infinite;
         }
-        .vaakya-mic-icon {
-          width: 24px;
-          height: 24px;
+        .mic-icon-svg {
+          width: 28px;
+          height: 28px;
           fill: currentColor;
         }
+
         @keyframes vaakya-pulse {
-          0% {
-            box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7);
-          }
-          70% {
-            box-shadow: 0 0 0 16px rgba(220, 38, 38, 0);
-          }
-          100% {
-            box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
-          }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .vaakya-mic-btn.listening {
-            animation: none;
-            border-color: #fca5a5;
-          }
-          .vaakya-bubble {
-            transition: none;
-          }
+          0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+          70% { box-shadow: 0 0 0 18px rgba(220, 38, 38, 0); }
+          100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
         }
       `;
 
       widgetContainer = document.createElement('div');
-      widgetContainer.className = 'vaakya-widget';
+      widgetContainer.className = 'vaakya-wrap';
 
-      statusBubble = document.createElement('div');
-      statusBubble.className = 'vaakya-bubble';
+      // --- Build Card ---
+      cardBox = document.createElement('div');
+      cardBox.className = 'vaakya-card';
+
+      // Header
+      const header = document.createElement('div');
+      header.className = 'card-header';
+      header.innerHTML = `
+        <span class="brand-title">🎙️ వాక్య (Vaakya)</span>
+        <div style="display: flex; gap: 6px;">
+          <button type="button" class="btn-icon-sm" id="btn-minimize" title="Minimize">—</button>
+        </div>
+      `;
+
+      // Controls row
+      const controls = document.createElement('div');
+      controls.className = 'controls-row';
+
+      const modeGroup = document.createElement('div');
+      modeGroup.className = 'mode-toggle-group';
+      modeGroup.innerHTML = `
+        <button type="button" class="mode-btn ${currentMode === 'dictation' ? 'active' : ''}" id="mode-dictation">డిక్టేషన్</button>
+        <button type="button" class="mode-btn ${currentMode === 'formal' ? 'active' : ''}" id="mode-formal">ఫార్మల్</button>
+      `;
+
+      const langSelect = document.createElement('select');
+      langSelect.className = 'select-sm';
+      langSelect.id = 'ui-lang-select';
+      langSelect.innerHTML = `
+        <option value="te-IN" ${currentLang === 'te-IN' ? 'selected' : ''}>తెలుగు (te-IN)</option>
+        <option value="hi-IN" ${currentLang === 'hi-IN' ? 'selected' : ''}>हिन्दी (hi-IN)</option>
+        <option value="en-IN" ${currentLang === 'en-IN' ? 'selected' : ''}>English (en-IN)</option>
+      `;
+      langSelectEl = langSelect;
+
+      controls.appendChild(modeGroup);
+      controls.appendChild(langSelect);
+
+      // Status Strip
+      statusBadge = document.createElement('div');
+      statusBadge.className = 'status-strip';
       statusText = document.createElement('span');
-      statusBubble.appendChild(statusText);
+      statusBadge.appendChild(statusText);
+
+      // Spoken Transcript Section
+      const transcriptSection = document.createElement('div');
+      transcriptSection.innerHTML = `<div class="box-title">మాటలు (Spoken Speech)</div>`;
+      transcriptBox = document.createElement('div');
+      transcriptBox.className = 'transcript-text';
+      transcriptBox.textContent = getI18nText('idle');
+      transcriptSection.appendChild(transcriptBox);
+
+      // Formal Message Section (visible in Formal Mode)
+      formalBox = document.createElement('div');
+      formalBox.className = 'formal-container';
+      formalBox.style.display = currentMode === 'formal' ? 'flex' : 'none';
+
+      formalControlsRow = document.createElement('div');
+      formalControlsRow.className = 'controls-row';
+      formalControlsRow.innerHTML = `
+        <div class="box-title" style="margin:0;">ఫార్మల్ సందేశం (Formal Message)</div>
+        <select class="select-sm" id="ui-formal-lang">
+          <option value="en" ${formalOutputLang === 'en' ? 'selected' : ''}>Formal English</option>
+          <option value="te" ${formalOutputLang === 'te' ? 'selected' : ''}>Formal తెలుగు</option>
+          <option value="same" ${formalOutputLang === 'same' ? 'selected' : ''}>Keep as Spoken</option>
+        </select>
+      `;
+      outputLangSelect = formalControlsRow.querySelector('#ui-formal-lang');
+
+      formalTextarea = document.createElement('textarea');
+      formalTextarea.className = 'formal-textarea';
+      formalTextarea.placeholder = 'Generated formal message will appear here... You can edit directly before sending.';
+
+      const actionsRow = document.createElement('div');
+      actionsRow.className = 'action-buttons-row';
+      actionsRow.innerHTML = `
+        <button type="button" class="btn-action secondary" id="btn-copy">📋 కాపీ</button>
+        <button type="button" class="btn-action secondary" id="btn-retry">🔄 Retry</button>
+        <button type="button" class="btn-action primary" id="btn-send">📤 Send</button>
+      `;
+
+      formalBox.appendChild(formalControlsRow);
+      formalBox.appendChild(formalTextarea);
+      formalBox.appendChild(actionsRow);
+
+      // Footer Row inside Card: Voice-send toggle pill
+      const footerRow = document.createElement('div');
+      footerRow.className = 'controls-row';
+      voiceSendPill = document.createElement('span');
+      voiceSendPill.className = `voice-send-pill ${sendCommandEnabled ? 'on' : ''}`;
+      voiceSendPill.textContent = sendCommandEnabled ? '🗣️ Voice Send: ON' : '🗣️ Voice Send: OFF';
+      voiceSendPill.title = "Click to toggle 'send' voice command";
+      footerRow.appendChild(voiceSendPill);
+
+      cardBox.appendChild(header);
+      cardBox.appendChild(controls);
+      cardBox.appendChild(statusBadge);
+      cardBox.appendChild(transcriptSection);
+      cardBox.appendChild(formalBox);
+      cardBox.appendChild(footerRow);
+
+      // --- Floating Mic FAB ---
+      const micWrap = document.createElement('div');
+      micWrap.className = 'mic-fab-wrap';
 
       micBtn = document.createElement('button');
-      micBtn.className = 'vaakya-mic-btn';
+      micBtn.className = 'vaakya-mic-fab';
       micBtn.setAttribute('type', 'button');
-      micBtn.setAttribute('aria-label', 'Toggle Vaakya Dictation');
-      micBtn.title = 'Vaakya Dictation (Alt+Shift+V)';
-
-      // SVG microphone icon inside button
+      micBtn.setAttribute('aria-label', 'Toggle Vaakya Speech Assistant');
+      micBtn.title = 'Vaakya Assistant (Alt+Shift+V)';
       micBtn.innerHTML = `
-        <svg class="vaakya-mic-icon" viewBox="0 0 24 24">
+        <svg class="mic-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
           <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
         </svg>
       `;
 
-      // Crucial: mousedown preventDefault so active editable element does NOT blur or lose focus!
-      micBtn.addEventListener('mousedown', function (e) {
-        e.preventDefault();
-      });
+      micWrap.appendChild(micBtn);
 
-      micBtn.addEventListener('click', function (e) {
-        e.preventDefault();
-        toggleDictation();
-      });
-
-      widgetContainer.appendChild(statusBubble);
-      widgetContainer.appendChild(micBtn);
+      widgetContainer.appendChild(cardBox);
+      widgetContainer.appendChild(micWrap);
 
       shadow.appendChild(style);
       shadow.appendChild(widgetContainer);
+      document.documentElement.appendChild(host);
 
-      (document.body || document.documentElement).appendChild(host);
+      // --- Event Wiring Inside Shadow DOM ---
+      micBtn.addEventListener('click', toggleDictation);
+
+      const btnMinimize = header.querySelector('#btn-minimize');
+      btnMinimize.addEventListener('click', () => {
+        isMinimized = !isMinimized;
+        cardBox.classList.toggle('minimized', isMinimized);
+        btnMinimize.textContent = isMinimized ? '□' : '—';
+      });
+
+      // Mode toggling
+      const btnModeDictation = modeGroup.querySelector('#mode-dictation');
+      const btnModeFormal = modeGroup.querySelector('#mode-formal');
+
+      btnModeDictation.addEventListener('click', () => {
+        setMode('dictation');
+      });
+      btnModeFormal.addEventListener('click', () => {
+        setMode('formal');
+      });
+
+      // Language selection
+      langSelectEl.addEventListener('change', (e) => {
+        const selected = normalizeLang(e.target.value, 'te-IN');
+        currentLang = selected;
+        if (chrome && chrome.storage && chrome.storage.local) {
+          chrome.storage.local.set({ lang: currentLang });
+        }
+        restartRecognitionWithNewLang();
+      });
+
+      // Formal Output Language selection
+      if (outputLangSelect) {
+        outputLangSelect.addEventListener('change', (e) => {
+          formalOutputLang = e.target.value;
+          if (chrome && chrome.storage && chrome.storage.local) {
+            chrome.storage.local.set({ formalOutputLang });
+          }
+          if (conversationState.originalTranscript) {
+            requestFormalRewrite(conversationState.originalTranscript);
+          }
+        });
+      }
+
+      // Voice Send Pill Toggle
+      voiceSendPill.addEventListener('click', () => {
+        sendCommandEnabled = !sendCommandEnabled;
+        if (chrome && chrome.storage && chrome.storage.local) {
+          chrome.storage.local.set({ sendCommand: sendCommandEnabled });
+        }
+        updateUI();
+      });
+
+      // Action Buttons
+      const btnCopy = actionsRow.querySelector('#btn-copy');
+      const btnRetry = actionsRow.querySelector('#btn-retry');
+      const btnSend = actionsRow.querySelector('#btn-send');
+
+      btnCopy.addEventListener('click', () => {
+        const textToCopy = formalTextarea.value || conversationState.originalTranscript;
+        if (textToCopy) {
+          navigator.clipboard.writeText(textToCopy).then(() => {
+            showStatus(getI18nText('copied'), 'rewriting', 2500);
+          });
+        }
+      });
+
+      btnRetry.addEventListener('click', () => {
+        if (conversationState.originalTranscript) {
+          requestFormalRewrite(conversationState.originalTranscript, 'Provide an alternative version.');
+        }
+      });
+
+      btnSend.addEventListener('click', () => {
+        const textToSend = formalTextarea.value || conversationState.originalTranscript;
+        if (textToSend) {
+          sendFormalMessageToPage(textToSend);
+        }
+      });
+
+      // Editable formal textarea synchronization
+      formalTextarea.addEventListener('input', () => {
+        conversationState.generatedMessage = formalTextarea.value;
+      });
+
+      // --- Make Card Draggable on Page ---
+      makeDraggable(header, host);
     } catch (err) {
-      console.warn('[Vaakya] Failed to create floating UI:', err);
+      console.warn('[Vaakya] createFloatingUI error:', err);
     }
   }
 
-  function showBubble(text, isError = false, isInterim = false, durationMs = 3500, isHeard = false) {
-    if (!statusBubble || !statusText) return;
+  function setMode(mode) {
+    currentMode = mode;
+    if (chrome && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.set({ mode: currentMode });
+    }
+    updateUI();
+  }
 
-    if (bubbleTimeout) {
-      clearTimeout(bubbleTimeout);
-      bubbleTimeout = null;
+  function makeDraggable(handle, targetEl) {
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+    let initialRight = 24;
+    let initialBottom = 24;
+
+    handle.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      const rect = targetEl.getBoundingClientRect();
+      initialRight = window.innerWidth - rect.right;
+      initialBottom = window.innerHeight - rect.bottom;
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
+      e.preventDefault();
+    });
+
+    function onMouseMove(e) {
+      if (!isDragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      targetEl.style.right = `${Math.max(10, initialRight - dx)}px`;
+      targetEl.style.bottom = `${Math.max(10, initialBottom - dy)}px`;
     }
 
-    statusText.textContent = text;
-    let className = 'vaakya-bubble visible';
-    if (isError) className += ' error';
-    else if (isHeard) className += ' heard';
-    else if (isInterim) className += ' interim';
+    function onMouseUp() {
+      isDragging = false;
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+    }
+  }
 
-    statusBubble.className = className;
+  function showStatus(text, type = 'normal', durationMs = 0) {
+    if (!statusBadge || !statusText) return;
+    statusText.textContent = text;
+    statusBadge.className = 'status-strip ' + (type === 'error' ? 'error' : type === 'rewriting' ? 'rewriting' : '');
 
     if (durationMs > 0) {
-      bubbleTimeout = setTimeout(function () {
-        if (statusBubble) {
-          statusBubble.classList.remove('visible');
-        }
+      if (bubbleTimeout) clearTimeout(bubbleTimeout);
+      bubbleTimeout = setTimeout(() => {
+        updateUI();
       }, durationMs);
     }
   }
 
-  function hideBubble() {
-    if (bubbleTimeout) {
-      clearTimeout(bubbleTimeout);
-      bubbleTimeout = null;
-    }
-    if (statusBubble) {
-      statusBubble.classList.remove('visible');
-    }
-  }
-
-  function getLangDisplayLabel() {
-    if (currentLang === 'te-IN') return 'Telugu (te-IN)';
-    if (currentLang === 'hi-IN') return 'Hindi (hi-IN)';
-    return 'English (en-IN)';
-  }
-
   function updateUI() {
-    if (!host) {
-      if (enabled) createFloatingUI();
-      else return;
+    createFloatingUI();
+
+    if (langSelectEl) langSelectEl.value = currentLang;
+
+    if (voiceSendPill) {
+      voiceSendPill.className = `voice-send-pill ${sendCommandEnabled ? 'on' : ''}`;
+      voiceSendPill.textContent = sendCommandEnabled ? '🗣️ Voice Send: ON' : '🗣️ Voice Send: OFF';
     }
 
-    if (!enabled) {
-      host.style.display = 'none';
-      if (micBtn) micBtn.classList.remove('listening');
-      hideBubble();
-      return;
+    if (cardBox) {
+      const modeBtnDict = cardBox.querySelector('#mode-dictation');
+      const modeBtnFormal = cardBox.querySelector('#mode-formal');
+      if (modeBtnDict) modeBtnDict.className = `mode-btn ${currentMode === 'dictation' ? 'active' : ''}`;
+      if (modeBtnFormal) modeBtnFormal.className = `mode-btn ${currentMode === 'formal' ? 'active' : ''}`;
+
+      if (formalBox) {
+        formalBox.style.display = currentMode === 'formal' ? 'flex' : 'none';
+      }
     }
 
-    host.style.display = 'block';
-
-    const sendStatus = sendCommandEnabled ? 'Voice send: on' : 'Voice send: off';
+    if (micBtn) {
+      if (listening) {
+        micBtn.classList.add('listening');
+      } else {
+        micBtn.classList.remove('listening');
+      }
+    }
 
     if (listening) {
-      if (micBtn) micBtn.className = 'vaakya-mic-btn listening';
-      const label = `Listening... ${getLangDisplayLabel()} • ${sendStatus}`;
-      showBubble(label, false, false, 3000);
+      showStatus(getI18nText('listening'));
+    } else if (enabled) {
+      showStatus(getI18nText('idle'));
     } else {
-      if (micBtn) micBtn.className = 'vaakya-mic-btn';
-      const label = `Ready • ${getLangDisplayLabel()} • ${sendStatus}`;
-      showBubble(label, false, false, 3000);
+      showStatus(getI18nText('dictationOff'));
     }
   }
 
-  function resetSilenceTimer() {
-    if (silenceTimer) {
-      clearTimeout(silenceTimer);
-      silenceTimer = null;
-    }
-
-    if (enabled && listening) {
-      silenceTimer = setTimeout(function () {
-        if (enabled && listening) {
-          showBubble(getI18nText('noSpeechWarning'), false, false, 8000);
-        }
-      }, 8000);
-    }
+  function startSilenceTimer() {
+    stopSilenceTimer();
+    silenceTimer = setTimeout(() => {
+      if (listening) {
+        showStatus(getI18nText('noSpeechWarning'), 'error', 6000);
+      }
+    }, 8000);
   }
 
   function stopSilenceTimer() {
@@ -367,62 +841,44 @@
     }
   }
 
-  // --- Speech Recognition Engine ---
+  // --- Recognition Lifecycle ---
   function initRecognition() {
-    if (!isSupported) {
-      createFloatingUI();
-      showBubble(getI18nText('unsupported'), true, false, 6000);
-      return null;
-    }
-
-    if (recognition) return recognition;
-
-    try {
-      recognition = new SpeechRecognition();
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.lang = currentLang;
-      recognition.maxAlternatives = 1;
-
-      recognition.onstart = function () {
+    const rec = speechProvider.createInstance({
+      onStart: function () {
         listening = true;
         updateUI();
-        resetSilenceTimer();
-      };
+        startSilenceTimer();
+      },
+      onResult: function (event) {
+        stopSilenceTimer();
+        startSilenceTimer();
 
-      recognition.onresult = function (event) {
-        resetSilenceTimer();
-
-        // 1. Process all final transcripts immediately (no buffering or dropping)
-        const finals = extractFinalTranscripts
-          ? extractFinalTranscripts(event.results, event.resultIndex)
-          : [];
+        const finals = extractFinalTranscripts ? extractFinalTranscripts(event.results, event.resultIndex) : [];
 
         if (finals.length > 0) {
           finals.forEach(function (transcript) {
             handleFinalTranscript(transcript);
           });
         } else {
-          // 2. Show live interim transcript ONLY in the floating bubble, never type interim into input
+          // Show interim preview inside transcriptBox
           let interim = '';
           for (let i = event.resultIndex; i < event.results.length; ++i) {
             if (!event.results[i].isFinal) {
               interim += event.results[i][0].transcript;
             }
           }
-          if (interim && interim.trim()) {
-            showBubble(interim.trim(), false, true, 0);
+          if (interim && interim.trim() && transcriptBox) {
+            transcriptBox.textContent = interim.trim();
           }
         }
-      };
-
-      recognition.onerror = function (event) {
+      },
+      onError: function (event) {
         stopSilenceTimer();
 
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
           enabled = false;
           listening = false;
-          showBubble(getI18nText('micBlocked'), true, false, 8000);
+          showStatus(getI18nText('micBlocked'), 'error', 8000);
           updateUI();
           return;
         }
@@ -430,18 +886,17 @@
         if (event.error === 'audio-capture') {
           enabled = false;
           listening = false;
-          showBubble(getI18nText('noMic'), true, false, 6000);
+          showStatus(getI18nText('noMic'), 'error', 6000);
           updateUI();
           return;
         }
 
         if (event.error === 'no-speech') {
-          // Non-fatal: silently continue or let restart handle
           return;
         }
 
         if (event.error === 'network') {
-          showBubble(getI18nText('networkErr'), true, false, 4000);
+          showStatus(getI18nText('networkErr'), 'error', 4000);
           return;
         }
 
@@ -449,19 +904,17 @@
           return;
         }
 
-        showBubble(`Error: ${event.error}`, true, false, 4000);
-      };
-
-      recognition.onend = function () {
+        showStatus(`Error: ${event.error}`, 'error', 4000);
+      },
+      onEnd: function () {
         listening = false;
         stopSilenceTimer();
-        if (micBtn) micBtn.classList.remove('listening');
+        updateUI();
 
-        // Restart recognition after a debounce if still enabled
         if (enabled) {
           if (restartLimiter && !restartLimiter.canRestart()) {
             enabled = false;
-            showBubble(getI18nText('rateLimitStopped'), true, false, 6000);
+            showStatus(getI18nText('rateLimitStopped'), 'error', 6000);
             updateUI();
             return;
           }
@@ -472,19 +925,16 @@
             }
           }, 300);
         }
-      };
-    } catch (e) {
-      console.warn('[Vaakya] Failed to initialize SpeechRecognition:', e);
-      return null;
-    }
+      }
+    });
 
-    return recognition;
+    return rec;
   }
 
   function startRecognition() {
     if (!isSupported) {
       createFloatingUI();
-      showBubble(getI18nText('unsupported'), true, false, 6000);
+      showStatus(getI18nText('unsupported'), 'error', 6000);
       return;
     }
 
@@ -492,20 +942,14 @@
     if (!rec) return;
 
     try {
-      // Set recognition.lang explicitly immediately before EVERY start() call
-      rec.lang = currentLang;
-      rec.start();
+      speechProvider.start(currentLang);
     } catch (e) {
       try {
-        rec.abort();
-        recognition = null;
+        speechProvider.abort();
         setTimeout(() => {
           if (enabled) {
             const fresh = initRecognition();
-            if (fresh) {
-              fresh.lang = currentLang;
-              fresh.start();
-            }
+            if (fresh) speechProvider.start(currentLang);
           }
         }, 150);
       } catch (inner) {}
@@ -514,27 +958,15 @@
 
   function stopRecognition() {
     stopSilenceTimer();
-    if (recognition) {
-      try {
-        recognition.stop();
-      } catch (e) {}
-    }
+    speechProvider.stop();
     listening = false;
-    if (micBtn) micBtn.classList.remove('listening');
+    updateUI();
   }
 
   function restartRecognitionWithNewLang() {
-    // Changing recognition.lang on a running instance does not reliably take effect in Chrome.
-    // We abort the current instance, drop reference, and create a fresh instance with new lang.
     stopSilenceTimer();
-    if (recognition) {
-      try {
-        recognition.abort();
-      } catch (e) {}
-      recognition = null;
-    }
+    speechProvider.abort();
     listening = false;
-
     updateUI();
 
     if (enabled) {
@@ -546,80 +978,212 @@
     }
   }
 
+  // --- Processing Pipeline ---
   /**
-   * Unified final transcript pipeline used by BOTH real recognition AND test hook.
-   * Order:
-   * (1) show "Heard" bubble
-   * (2) if sendCommand enabled, run splitTrailingSend
-   * (3) type body if non-empty
-   * (4) if send is true, wait 250ms and call triggerSend(target)
-   * @param {string} text - raw recognized transcript
+   * Unified pipeline for both live speech recognition and test hooks.
+   * Dispatches according to active mode: Dictation vs Formal Message Mode.
+   * @param {string} text
    */
-  function handleFinalTranscript(text) {
+  async function handleFinalTranscript(text) {
     if (!text || typeof text !== 'string') return;
     const trimmed = text.trim();
     if (!trimmed) return;
 
-    // 1. Show "Heard" bubble for 3 seconds
-    showBubble(`Heard (${currentLang}): "${trimmed}"`, false, false, 3000, true);
+    // Duplicate transcript prevention (ignore identical final results within 500ms)
+    const now = Date.now();
+    if (trimmed === lastProcessedTranscript && now - lastProcessedTimestamp < 500) {
+      return;
+    }
+    lastProcessedTranscript = trimmed;
+    lastProcessedTimestamp = now;
 
-    // 2. Trailing send command detection
-    let bodyText = trimmed;
+    // Display transcript in the UI
+    if (transcriptBox) {
+      transcriptBox.textContent = trimmed;
+    }
+
+    // MODE 2: FORMAL MESSAGE MODE
+    if (currentMode === 'formal') {
+      await handleFormalMessageMode(trimmed);
+      return;
+    }
+
+    // MODE 1: DICTATION MODE
+    handleDictationMode(trimmed);
+  }
+
+  /**
+   * Mode 1: Dictation Mode
+   * Exact speech-to-text without rewrites, preserving all Indic scripts and punctuation.
+   */
+  function handleDictationMode(text) {
+    showStatus(`Heard (${currentLang}): "${text}"`, 'normal', 3000);
+
+    let bodyText = text;
     let shouldSend = false;
 
+    // Voice send command processing if enabled
     if (sendCommandEnabled && splitTrailingSend) {
-      const splitResult = splitTrailingSend(trimmed);
+      const splitResult = splitTrailingSend(text);
       bodyText = splitResult.body;
       shouldSend = splitResult.send;
     }
 
-    // 3. Insert body text if non-empty
+    // Insert body text into target
     if (bodyText && bodyText.length > 0) {
-      if (!lastTarget || !document.contains(lastTarget)) {
-        const active = document.activeElement;
-        if (active && isEditable && isEditable(active)) {
-          lastTarget = active;
-        }
-      }
-
-      if (lastTarget && document.contains(lastTarget)) {
-        const inserted = insertText ? insertText(lastTarget, bodyText) : false;
-        if (!inserted) {
-          showBubble(getI18nText('couldNotType'), true, false, 5000);
-        }
-      } else {
-        showBubble(`${getI18nText('clickFirst')} ("${bodyText}")`, false, false, 8000);
-      }
+      insertIntoActiveTarget(bodyText);
     }
 
-    // 4. Trigger send if command was detected
+    // Trigger send if voice command detected
     if (shouldSend) {
       setTimeout(function () {
-        triggerSend(lastTarget);
+        executeSendAction();
       }, 250);
     }
   }
 
   /**
-   * Robust triggerSend implementation with ordered selector search and retries
-   * @param {HTMLElement} target
+   * Mode 2: Formal Message Mode
+   * Polishes natural speech into a respectful formal message.
+   * Supports voice refinement commands ("Chinnaga cheyyi", "Inka polite ga", etc.)
    */
-  function triggerSend(target) {
-    const doc = (target && target.ownerDocument) ? target.ownerDocument : document;
+  async function handleFormalMessageMode(text) {
+    conversationState.originalTranscript = text;
 
-    // Check if target has text (if target is known and accessible)
-    if (target) {
-      const currentText = target.value !== undefined ? target.value : (target.textContent || '');
-      if (!currentText.trim()) {
-        showBubble(getI18nText('nothingToSend'), false, false, 3000);
+    // Check if this is a voice refinement command on an existing message
+    const ref = isRefinementCommand ? isRefinementCommand(text) : { isRefinement: false };
+    if (ref.isRefinement && conversationState.generatedMessage) {
+      showStatus(`Refining: "${ref.raw}"...`, 'rewriting');
+      if (ref.outputLang) {
+        formalOutputLang = ref.outputLang;
+        if (outputLangSelect) outputLangSelect.value = formalOutputLang;
+      }
+      await requestFormalRewrite(conversationState.originalTranscript, ref.instruction, conversationState.generatedMessage);
+      return;
+    }
+
+    // Standard formal rewrite
+    showStatus(getI18nText('rewriting'), 'rewriting');
+    await requestFormalRewrite(text);
+  }
+
+  /**
+   * Sends rewrite request to backend /api/rewrite endpoint
+   */
+  async function requestFormalRewrite(transcript, instruction = '', currentMessage = '') {
+    try {
+      const response = await fetch('http://localhost:3000/api/rewrite', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          transcript,
+          sourceLanguage: currentLang,
+          outputLanguage: formalOutputLang,
+          mode: 'formal',
+          instruction,
+          currentMessage
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server returned HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      const finalMsg = data.message || transcript;
+
+      // Update state
+      if (conversationState.generatedMessage) {
+        conversationState.previousMessages.push(conversationState.generatedMessage);
+      }
+      conversationState.generatedMessage = finalMsg;
+      conversationState.version++;
+
+      // Update textarea in card
+      if (formalTextarea) {
+        formalTextarea.value = finalMsg;
+      }
+
+      if (data.aiUsed) {
+        showStatus('Formal message generated. Review or send.', 'normal', 4000);
+      } else {
+        showStatus(data.error || getI18nText('aiUnavailableNotice'), 'error', 5000);
+      }
+    } catch (err) {
+      console.warn('[Vaakya] Backend rewrite request failed:', err.message);
+      conversationState.generatedMessage = transcript;
+      if (formalTextarea) formalTextarea.value = transcript;
+      showStatus(getI18nText('aiUnavailableNotice'), 'error', 4000);
+    }
+  }
+
+  /**
+   * Inserts text into target input or WhatsApp composer
+   */
+  function insertIntoActiveTarget(text) {
+    // If WhatsApp Web, prefer the WhatsApp composer
+    if (isWhatsAppWeb(window.location.href)) {
+      const waComposer = getWhatsAppComposer(document);
+      if (waComposer) {
+        lastTarget = waComposer;
+      }
+    }
+
+    if (!lastTarget || !document.contains(lastTarget)) {
+      const active = document.activeElement;
+      if (active && isEditable && isEditable(active)) {
+        lastTarget = active;
+      }
+    }
+
+    if (lastTarget && document.contains(lastTarget)) {
+      const inserted = insertText ? insertText(lastTarget, text) : false;
+      if (!inserted) {
+        showStatus(getI18nText('couldNotType'), 'error', 4000);
+      }
+    } else {
+      showStatus(`${getI18nText('clickFirst')} ("${text}")`, 'normal', 6000);
+    }
+  }
+
+  function sendFormalMessageToPage(text) {
+    insertIntoActiveTarget(text);
+    setTimeout(() => {
+      executeSendAction();
+    }, 250);
+  }
+
+  /**
+   * Executes send action with WhatsApp chat validation and fallback
+   */
+  function executeSendAction() {
+    const isWA = isWhatsAppWeb(window.location.href);
+
+    // Safety check for WhatsApp Web: verify active conversation is open
+    if (isWA) {
+      if (!isWhatsAppChatActive(document)) {
+        showStatus(getI18nText('waNoActiveChat'), 'error', 5000);
         return;
       }
     }
 
-    // Build ordered container scope list:
-    // 1. target.closest("footer")
-    // 2. target form or ancestors up to 6 levels
-    // 3. whole document
+    triggerSend(lastTarget);
+  }
+
+  /**
+   * Scoped Send button finder with retries and Enter fallback
+   */
+  function triggerSend(target) {
+    const doc = (target && target.ownerDocument) ? target.ownerDocument : document;
+
+    if (target) {
+      const currentText = target.value !== undefined ? target.value : (target.textContent || '');
+      if (!currentText.trim()) {
+        showStatus(getI18nText('nothingToSend'), 'normal', 3000);
+        return;
+      }
+    }
+
     const scopes = [];
     if (target) {
       const footer = target.closest('footer');
@@ -637,30 +1201,20 @@
     }
     scopes.push(doc);
 
-    // Selector priorities:
-    // 1) button[aria-label="Send"], [role="button"][aria-label="Send"]
-    // 2) [data-testid="compose-btn-send"], [data-testid="send"]
-    // 3) span[data-icon="send"], span[data-icon="wds-ic-send-filled"], [data-icon*="send"]
-    // 4) button whose aria-label contains "send", "పంపండి", or "भेजें"
-    // 5) button with type="submit" in target's form
     function findSendButton() {
       for (const scope of scopes) {
-        // Priority 1
         const btn1 = scope.querySelector('button[aria-label="Send" i], [role="button"][aria-label="Send" i]');
         if (btn1) return btn1;
 
-        // Priority 2
         const btn2 = scope.querySelector('[data-testid="compose-btn-send"], [data-testid="send"]');
         if (btn2) return btn2;
 
-        // Priority 3: icon inside button
         const icon = scope.querySelector('span[data-icon="send"], span[data-icon="wds-ic-send-filled"], [data-icon*="send"]');
         if (icon) {
           const btnParent = icon.closest('button, [role="button"]');
           return btnParent || icon;
         }
 
-        // Priority 4: localized / partial aria-label
         const allButtons = scope.querySelectorAll('button, [role="button"]');
         for (let i = 0; i < allButtons.length; i++) {
           const b = allButtons[i];
@@ -669,24 +1223,13 @@
             return b;
           }
         }
-
-        // Priority 5: submit button in form
-        if (target) {
-          const form = target.closest('form');
-          if (form) {
-            const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
-            if (submitBtn) return submitBtn;
-          }
-        }
       }
       return null;
     }
 
-    // Click helper dispatching full pointer + mouse event chain
     function clickElement(el) {
       try {
         el.click();
-
         const opts = { bubbles: true, cancelable: true, view: window };
         if (typeof PointerEvent !== 'undefined') {
           el.dispatchEvent(new PointerEvent('pointerdown', opts));
@@ -703,7 +1246,6 @@
       }
     }
 
-    // Fallback: Dispatch Enter key events on the target
     function dispatchEnter() {
       if (!target) return false;
       try {
@@ -725,7 +1267,6 @@
       }
     }
 
-    // Retry loop: up to 6 times, 150ms apart
     let attempts = 0;
     const maxAttempts = 6;
 
@@ -735,19 +1276,18 @@
 
       if (btn && !btn.disabled) {
         clickElement(btn);
-        showBubble(getI18nText('sent'), false, false, 2500);
+        showStatus(getI18nText('waSendTriggered'), 'normal', 3500);
         return;
       }
 
       if (attempts < maxAttempts) {
         setTimeout(attemptSend, 150);
       } else {
-        // Fall back to Enter key event
         const enterSent = dispatchEnter();
         if (enterSent) {
-          showBubble(getI18nText('sent'), false, false, 2500);
+          showStatus(getI18nText('sent'), 'normal', 2500);
         } else {
-          showBubble(getI18nText('noSendButton'), true, false, 5000);
+          showStatus(getI18nText('noSendButton'), 'error', 5000);
         }
       }
     }
@@ -771,7 +1311,7 @@
     setEnabled(!enabled);
   }
 
-  // --- Message Listener for Popup and Background commands ---
+  // --- Runtime Message Listener for Popup and Commands ---
   try {
     if (chrome && chrome.runtime && chrome.runtime.onMessage) {
       chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
@@ -780,9 +1320,11 @@
 
           if (message.type === 'GET_STATE') {
             sendResponse({
-              enabled: enabled,
-              listening: listening,
+              enabled,
+              listening,
               lang: currentLang,
+              mode: currentMode,
+              formalOutputLang,
               supported: isSupported,
               sendCommand: sendCommandEnabled
             });
@@ -791,17 +1333,25 @@
 
           if (message.type === 'SET_ENABLED') {
             setEnabled(Boolean(message.value));
-            sendResponse({ enabled: enabled, listening: listening });
+            sendResponse({ enabled, listening });
             return false;
           }
 
           if (message.type === 'SET_LANG') {
-            const newLang = normalizeLang ? normalizeLang(message.lang) : message.lang;
+            const newLang = normalizeLang ? normalizeLang(message.lang, 'te-IN') : message.lang;
             if (newLang !== currentLang) {
               currentLang = newLang;
               restartRecognitionWithNewLang();
             }
             sendResponse({ lang: currentLang });
+            return false;
+          }
+
+          if (message.type === 'SET_MODE') {
+            if (message.mode === 'dictation' || message.mode === 'formal') {
+              setMode(message.mode);
+            }
+            sendResponse({ mode: currentMode });
             return false;
           }
 
@@ -814,7 +1364,7 @@
 
           if (message.type === 'TOGGLE') {
             toggleDictation();
-            sendResponse({ enabled: enabled, listening: listening });
+            sendResponse({ enabled, listening });
             return false;
           }
         } catch (msgErr) {
@@ -827,13 +1377,12 @@
     console.warn('[Vaakya] onMessage registration error:', err);
   }
 
-  // --- Test Hook: Only on localhost or 127.0.0.1 ---
+  // --- Localhost Test Hook: Verified through Production Pipeline ---
   if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
     document.addEventListener('vaakya-test-insert', function (e) {
       try {
         const text = e.detail && e.detail.text ? e.detail.text : '';
         if (text) {
-          // Runs through the exact same handleFinalTranscript pipeline as real speech
           handleFinalTranscript(text);
         }
       } catch (err) {
@@ -842,5 +1391,5 @@
     });
   }
 
-  console.log('[Vaakya] Content script initialized.');
+  console.log('[Vaakya] Content script initialized with Telugu default & Formal Message Mode.');
 })();

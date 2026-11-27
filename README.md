@@ -1,139 +1,109 @@
 # Vaakya (వాక్య / वाक्य)
-> **Everyday Access for All**: Voice-first government scheme discovery assistant for India.
+> **Everyday Access for All**: Multilingual Voice-to-Message Assistant & Welfare Scheme Discovery Platform for India.
 
-Vaakya enables citizens—especially those who cannot easily read, type English, or navigate complex government portals (elderly, low-literacy citizens, rural farmers, first-time smartphone users)—to discover eligible welfare schemes using spoken Telugu, Hindi, or English.
-
----
-
-## 🎯 What Vaakya Does
-
-1. **Voice Input (or Typed Fallback):** The user speaks naturally in Telugu, Hindi, or English describing their situation (e.g., *"Nenu rythu ni, 62 ellu, nela ki 8000 sampadana"* or *"main ek kisan hoon, meri umar 62 saal hai, mahine ki aay 8000 hai"*).
-2. **Deterministic & Multilingual Profile Extraction:** Normalizes numerals (including native Telugu `౦-౯` and Devanagari `०-९`), identifies age, occupation, monthly income, gender, state, and category flags (`farmer`, `senior`, `woman`, `worker`, `bpl`).
-3. **Voice & Visual Confirmation:** Summarizes understood details (*"I understood: 62 years, farmer, ₹8000/month"*), accepting confirmation by voice (*"haan/avunu/yes"*) or large high-contrast touch buttons.
-4. **Transparent Rule-Based Scheme Matching:** Evaluates eligibility against a verified database of central and Andhra Pradesh state schemes, presenting scores, specific eligibility reasons (*"Why it matches"*), and verification caveats.
-5. **Read Aloud & Actionable Steps:** Speaks results aloud via SpeechSynthesis, showing required documents, application portals (or Mee Seva / CSC centers), and official links.
-6. **Local Session History:** Stores query history locally in `data/history.json` with viewing and one-click deletion.
+Vaakya bridges the digital divide for citizens who naturally think and speak in **Telugu**, **Hindi**, or **English** but struggle to type formal digital communications or navigate government welfare portals. Primary focus region: **Andhra Pradesh and Telangana**, India.
 
 ---
 
-## 🚀 Quick Start (One Command, Zero Keys)
+## 🌟 Two Product Experiences
 
-Vaakya runs with **no `.env` file** and **no API keys** required.
+### 1. Vaakya Chrome Extension (Manifest V3)
+Voice-typing and formal message generator for any website (WhatsApp Web, Gmail, HTML input forms, textareas, and contenteditable fields).
+- **Mode 1: Dictation Mode**: Converts spoken words directly into text without altering sentence structure, preserving all Telugu, Devanagari, and English characters, numerals, and punctuation.
+- **Mode 2: Formal Message Mode**: Converts spoken natural or code-mixed speech (e.g. *"Sir, naaku repu fever undi, nenu class ki raalenu, leave ivvandi"*) into a polite, professional formal communication (*"Respected Sir, I have a fever and will not be able to attend class tomorrow. Kindly grant me leave."*). Supports voice refinement instructions (*"Chinnaga cheyyi"*, *"Inka polite ga"*, *"Manager ki soft ga"*).
+- **WhatsApp Web Integration**: Scoped DOM composer detection, active chat verification (prevents typing/sending to the wrong conversation), and safe retry send execution.
+- **Voice Send Command**: OFF by default (`sendCommand: false`). Supports English (*"send it"*), Telugu (*"పంపు / pampu"*), and Hindi (*"भेजो / bhejo"*), with ambiguity protection for sentences like *"I will send it tomorrow"*.
+- **Modern Green & White Theme**: High contrast, Telugu typography (`Noto Sans Telugu`), large microphone target, draggable card, and minimizable widget.
 
-### Using Docker Compose
+### 2. Vaakya Web Portal
+Accessible web application offering:
+- Voice & typed eligibility evaluation against central and Andhra Pradesh welfare schemes.
+- Deterministic multilingual profile extraction (age, occupation, monthly income, gender, flags).
+- Auditable scheme matching with transparent reasonings (*"Why it matches"*).
+- Local session history with one-click deletion.
+- Interactive Extension Test Area ([http://localhost:3000/extension.html](http://localhost:3000/extension.html)) with a mock WhatsApp chat interface and 11 simulation scenarios.
+
+---
+
+## 🚀 Quick Start (Windows 11 / Mac / Linux)
+
+### Option A: Local Node.js (Node 20+)
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Run automated test suite (113 tests)
+npm test
+
+# 3. Start the server
+npm start
+```
+Then open [http://localhost:3000](http://localhost:3000) or [http://localhost:3000/extension.html](http://localhost:3000/extension.html).
+
+### Option B: Docker Compose
 ```bash
 docker compose up --build
-```
-Then open [http://localhost:3000](http://localhost:3000) in **Google Chrome** or **Microsoft Edge**.
-
-### Using Local Node.js (Node 20+)
-```bash
-npm install
-npm start
 ```
 Then open [http://localhost:3000](http://localhost:3000).
 
 ---
 
-## 🔑 Configuration & Optional Environment Variables
+## 🧩 Loading the Chrome Extension
 
-The application functions 100% out of the box using its high-accuracy multilingual rule-based parser.
+1. Open **Google Chrome** or **Microsoft Edge**.
+2. Navigate to `chrome://extensions`.
+3. Enable **Developer mode** (toggle in top-right corner).
+4. Click **Load unpacked** (top-left).
+5. Select the `extension` folder inside this repository:
+   `c:\Users\mohitkumar\Documents\Vaakya\extension`
+6. Pin **Vaakya** to your browser toolbar.
+7. Click the extension icon or press **`Alt + Shift + V`** to activate dictation on any webpage.
 
-| Variable | Default | Purpose |
+---
+
+## 🔑 Backend API Endpoints & AI Configuration
+
+| Endpoint | Method | Purpose |
 | :--- | :--- | :--- |
-| `PORT` | `3000` | Port on which the Express server listens (bound to `0.0.0.0`). |
-| `LLM_API_KEY` | *(empty)* | Optional API key for experimental LLM parser mode. If empty, the app runs cleanly in basic mode with a neutral status badge. If set, calls LLM with an 8-second timeout and falls back to rule-based parser on any failure. |
+| `/api/health` | `GET` | Health check (`{ status: "ok" }`). |
+| `/api/config` | `GET` | Returns AI mode status and supported language list. |
+| `/api/rewrite` | `POST` | Formal Message Mode rewrite endpoint (`transcript`, `sourceLanguage`, `outputLanguage`, `instruction`, `currentMessage`). |
+| `/api/parse` | `POST` | Profile extraction from multilingual user text. |
+| `/api/match` | `POST` | Scheme eligibility matching against database. |
+| `/api/history` | `GET/POST/DELETE` | Local session history management. |
 
-A template is provided in [.env.example](file:///c:/Users/mohitkumar/Documents/Vaakya/.env.example). Never commit `.env`.
-
----
-
-## 📁 Repository Structure
-
-```
-vaakya/
-├── Dockerfile                  # Lightweight Alpine-based container with Node healthcheck
-├── docker-compose.yml          # Exposes port 3000:3000 with environment defaults
-├── package.json                # Defines scripts (start, test) and express dependency
-├── .env.example                # Placeholder configuration template
-├── .gitignore                  # Ignores node_modules, .env, data/history.json, *.log
-├── .dockerignore               # Optimizes docker build context
-├── README.md                   # Complete documentation
-├── data/
-│   ├── schemes.json            # Curated central and AP government schemes with rules
-│   └── history.json            # Runtime session history storage (auto-created)
-├── server/
-│   ├── index.js                # Express app, error handlers, static file serving
-│   ├── parser.js               # Rule-based NLP parser for Telugu, Hindi, English
-│   ├── schemes.js              # Scheme matcher with scoring & localized reasoning
-│   └── history.js              # Safe JSON file storage with corruption recovery
-├── web/
-│   ├── index.html              # Accessible, semantic mobile-first layout
-│   ├── style.css               # High-contrast CSS (min 48px touch targets, zero CDNs)
-│   └── app.js                  # SpeechRecognition, TTS, state machine & UI handlers
-└── tests/
-    ├── parser.test.js          # Unit tests for Telugu/Hindi/English parsing
-    ├── matcher.test.js         # Matching tests for 4 diverse user profiles
-    ├── api.test.js             # Integration tests for health, parse, match, history APIs
-    └── dom_verify.js           # Verification script for DOM ID and asset integrity
-```
+### Optional AI Rewriting Configuration
+The backend operates out-of-the-box with zero keys. To enable server-side generative AI formal rewriting:
+1. Set `LLM_API_KEY=your_gemini_api_key` in your environment or `.env`.
+2. When configured, `POST /api/rewrite` calls Gemini 1.5 Flash with the official prompt:
+   > *"Rewrite the user's spoken message as a polite, formal message in the selected language. Preserve the exact meaning, names, numbers, dates, amounts and intent. Do not invent facts or add new information. Improve grammar, clarity and politeness without changing the message's meaning. If the user requests a shorter, softer or more formal version, apply only that change. Return only the final message."*
+3. If no key is set or the call fails, the endpoint returns `aiUsed: false` with the original transcript and clear status notification.
 
 ---
 
-## 🧪 Running Tests
+## 🧪 Testing & Verification
 
-Vaakya includes comprehensive automated unit and integration tests using Node.js's built-in `node:test` runner (no extra test packages needed):
-
+Vaakya includes 113 automated unit and integration tests executed using Node.js's native test runner:
 ```bash
 npm test
 ```
 
-Test coverage includes:
-- Digits normalization across native Telugu (`౦-౯`), Devanagari (`०-९`), and ASCII.
-- Age, monthly income, and occupation parsing across English, Hindi, Telugu (both native and Romanized script).
-- Multipliers (`k`, `hazaar`, `velu`, `lakh`, `వేలు`, `हजार`) and yearly-to-monthly conversions.
-- Scheme eligibility matching across 4 distinct demographic profiles.
-- History API CRUD operations and safe corrupted JSON handling.
-- Input validation (1000 char limits, 400 bad requests, and 404 handlers).
+### Test Coverage Highlights:
+- **Indic Digits & Text Parsing**: Native Telugu (`౦-౯`), Devanagari (`०-९`), multipliers (`వేలు`, `हजार`, `k`, `lakh`), and income extraction.
+- **Language Normalization**: Telugu (`te-IN`), Hindi (`hi-IN`), English (`en-IN`), with Telugu as default.
+- **Unicode Safety**: Combining marks ($\p{M}$) preserved for Telugu and Hindi during command normalization.
+- **Confidence 0 Handling**: Chromium Indic transcripts with confidence 0 are extracted without being discarded.
+- **Voice Send Command Engine**: 26 phrases across 3 languages; ambiguous phrases (*"I will send it tomorrow"*) guarded against false sends.
+- **Refinement Voice Commands**: Recognizes *"Chinnaga cheyyi"*, *"Inka polite ga"*, *"Manager ki soft ga"*, *"English lo cheyyi"*, etc.
+- **WhatsApp Web Integration**: URL detection, active chat header verification, and scoped footer composer selection.
+- **Formal Message API**: Validates request sizes, timeouts, and fallback handling.
 
 ---
 
-## 🏛️ Schemes Database & Manual Verification Notice
+## 🔒 Privacy & Security
 
-The following 10 real Central and Andhra Pradesh government schemes are integrated:
-
-| Scheme ID | Scheme Name | Target Beneficiaries | Source / Official Portal |
-| :--- | :--- | :--- | :--- |
-| `pm-kisan` | PM Kisan Samman Nidhi | Landholding farmer families | [pmkisan.gov.in](https://pmkisan.gov.in) |
-| `pm-jay` | Ayushman Bharat (PM-JAY) | Low-income & BPL families (₹5 Lakh cover) | [pmjay.gov.in](https://pmjay.gov.in) |
-| `ignoaps` | Indira Gandhi National Old Age Pension | Senior citizens (60+) Below Poverty Line | [nsap.nic.in](https://nsap.nic.in) |
-| `apy` | Atal Pension Yojana | Unorganized sector workers (18-40 yrs) | [npscra.nsdl.co.in](https://www.npscra.nsdl.co.in) |
-| `pmjdy` | Pradhan Mantri Jan Dhan Yojana | All unbanked citizens (zero-balance account) | [pmjdy.gov.in](https://pmjdy.gov.in) |
-| `pmuy` | Pradhan Mantri Ujjwala Yojana | Women in BPL/poor households (LPG connection) | [pmuy.gov.in](https://pmuy.gov.in) |
-| `pmmvy` | Pradhan Mantri Matru Vandana Yojana | Pregnant women and lactating mothers | [pmmvy.wcd.gov.in](https://pmmvy.wcd.gov.in) |
-| `pm-svanidhi` | PM Street Vendor's AtmaNirbhar Nidhi | Urban street vendors & shopkeepers (micro-credit) | [pmsvanidhi.mohua.gov.in](https://pmsvanidhi.mohua.gov.in) |
-| `pmay-urban-gramin`| Pradhan Mantri Awas Yojana (PMAY) | Low-income / homeless families (pucca house) | [pmaymis.gov.in](https://pmaymis.gov.in) |
-| `ap-rythu-sevalu` | AP Farmer Support (Rythu Bharosa) | Cultivating & tenant farmers in Andhra Pradesh | [ysrrythubharosa.ap.gov.in](https://ysrrythubharosa.ap.gov.in) |
-
-> [!IMPORTANT]
-> **Scheme Re-Verification Note:**
-> Government scheme eligibility thresholds (such as local income cutoffs, land ceiling exemptions, or document requirements) are updated periodically by state and central departments. Before live deployment or production use, owners should re-verify guidelines on official portals. Every result in the UI displays: *"Please confirm eligibility at your nearest Mee Seva / CSC / government office."*
-
----
-
-## 🎙️ Known Limitations & Voice Behavior
-
-1. **Browser Speech Recognition Support:**
-   The Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) is supported in Chromium-based browsers (**Google Chrome**, **Microsoft Edge**, **Brave**). On unsupported browsers (such as Mozilla Firefox), the mic button is visibly disabled and a helpful alert directs the user to the typed input box below.
-2. **Internet Connection for Speech Recognition:**
-   Browser speech services transmit audio to speech-to-text models; an active internet connection is needed for live speech transcription. If offline, the built-in "Type instead" box works completely offline.
-3. **Text-To-Speech (TTS) Voices:**
-   Device availability of Telugu and Hindi system voices varies by OS. If a voice for the chosen language is not installed on the user's operating system, the text summary is displayed visually on screen with a graceful notification.
-
----
-
-## 🔒 Privacy Note
-
-- **Local Storage:** All session history is stored purely in a local JSON file (`data/history.json`) on the host machine/container.
-- **Data Minimization:** No personal data is sent to external cloud databases, analytics providers, or third parties.
-- Audio is processed solely through the client browser's native speech recognition provider and the optional LLM if explicitly configured by the user.
+- **No audio storage**: Raw microphone audio is never stored or recorded.
+- **Zero API keys in extension**: All AI communication occurs via the local Express backend; no secrets exist in client scripts.
+- **No data selling**: No third-party analytics, tracking cookies, or external scripts.
+- **Password field protection**: `<input type="password">` elements are strictly ignored.
+- **WhatsApp Safety**: Verified conversation check ensures messages are never triggered into an empty or wrong chat window.

@@ -159,6 +159,65 @@ test('History API - Create, List, and Delete', async (t) => {
   });
 });
 
+test('API /api/rewrite Formal Message Mode', async (t) => {
+  await t.test('valid request returns rewrite response with original and message', async () => {
+    const res = await fetch(`${baseUrl}/api/rewrite`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        transcript: 'Sir, naaku repu fever undi, nenu class ki raalenu',
+        sourceLanguage: 'te-IN',
+        outputLanguage: 'en',
+        mode: 'formal'
+      })
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.ok(data.status === 'success' || data.status === 'fallback');
+    assert.ok(data.message);
+    assert.equal(data.original, 'Sir, naaku repu fever undi, nenu class ki raalenu');
+  });
+
+  await t.test('rejects missing or empty transcript with 400', async () => {
+    const res = await fetch(`${baseUrl}/api/rewrite`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcript: '   ' })
+    });
+    assert.equal(res.status, 400);
+    const data = await res.json();
+    assert.ok(data.error);
+  });
+
+  await t.test('rejects excessively long transcript (>2000 chars) with 400', async () => {
+    const res = await fetch(`${baseUrl}/api/rewrite`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcript: 'a'.repeat(2005) })
+    });
+    assert.equal(res.status, 400);
+    const data = await res.json();
+    assert.ok(data.error.includes('2000'));
+  });
+
+  await t.test('handles refinement instruction and current message parameter', async () => {
+    const res = await fetch(`${baseUrl}/api/rewrite`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        transcript: 'Sir, naaku repu fever undi',
+        currentMessage: 'Respected Sir, I have a fever and cannot attend class tomorrow.',
+        instruction: 'Make it shorter',
+        sourceLanguage: 'te-IN',
+        outputLanguage: 'en'
+      })
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.ok(data.message);
+  });
+});
+
 test('Unmatched API routes return 404 JSON', async () => {
   const res = await fetch(`${baseUrl}/api/unknown-endpoint`);
   assert.equal(res.status, 404);

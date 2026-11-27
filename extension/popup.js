@@ -1,7 +1,7 @@
 /**
  * extension/popup.js
- * Popup controller for Vaakya Dictation.
- * Interacts with active tab content script and chrome.storage.
+ * Popup controller for Vaakya.
+ * Manages mode, language, voice-send preference, and tab dictation state.
  */
 
 (function () {
@@ -9,7 +9,7 @@
 
   const Helpers = window.VaakyaHelpers || {};
   const i18n = Helpers.i18n || {};
-  const normalizeLang = Helpers.normalizeLang || ((l) => l || 'en-IN');
+  const normalizeLang = Helpers.normalizeLang || ((l) => l || 'te-IN');
 
   // DOM Elements
   const lblTitle = document.getElementById('lbl-title');
@@ -20,24 +20,29 @@
   const statusLine = document.getElementById('status-line');
   const lblLangSelect = document.getElementById('lbl-lang-select');
   const langSelect = document.getElementById('lang-select');
+  const formalLangGroup = document.getElementById('formal-lang-group');
+  const formalOutSelect = document.getElementById('formal-out-select');
   const chkSendCommand = document.getElementById('chk-send-command');
   const lblSendCommand = document.getElementById('lbl-send-command');
   const lblShortcut = document.getElementById('lbl-shortcut');
-  const lblTestLink = document.getElementById('lbl-test-link');
+  const btnModeDictation = document.getElementById('btn-mode-dictation');
+  const btnModeFormal = document.getElementById('btn-mode-formal');
 
   let activeTabId = null;
-  let currentLang = 'en-IN';
+  let currentLang = 'te-IN';
+  let currentMode = 'dictation';
+  let formalOutputLang = 'en';
 
   function applyLanguage(lang) {
-    currentLang = normalizeLang(lang);
-    const t = (i18n && i18n[currentLang]) ? i18n[currentLang] : (i18n ? i18n['en-IN'] : {});
+    currentLang = normalizeLang(lang, 'te-IN');
+    const t = (i18n && i18n[currentLang]) ? i18n[currentLang] : (i18n ? i18n['te-IN'] : {});
 
-    lblTitle.textContent = t.extName || 'Vaakya Dictation';
-    lblTagline.textContent = t.tagline || 'Voice typing for any text box';
-    lblTabDictation.textContent = t.extName || 'Dictation for this tab';
-    lblLangSelect.textContent = t.langLabel || 'Language';
-    lblSendCommand.textContent = t.saySendLabel || "Say 'send' to send the message";
-    lblShortcut.textContent = t.shortcutHint || 'Shortcut: Alt+Shift+V';
+    lblTitle.textContent = t.extName || 'వాక్య (Vaakya)';
+    lblTagline.textContent = t.tagline || 'వాయిస్ టైపింగ్ & ఫార్మల్ సందేశాలు';
+    lblTabDictation.textContent = t.dictationOn ? 'ఈ ట్యాబ్‌లో డిక్టేషన్' : 'Dictation for this tab';
+    lblLangSelect.textContent = t.langLabel ? `${t.langLabel} (Spoken Language)` : 'మాట్లాడే భాష (Spoken Language)';
+    lblSendCommand.textContent = t.saySendLabel || "'పంపు' అని చెప్పి మెసేజ్ పంపండి (Voice Send)";
+    lblShortcut.textContent = t.shortcutHint || 'షార్ట్‌కట్: Alt+Shift+V';
   }
 
   function setStatusMessage(msg, type = 'info') {
@@ -47,20 +52,33 @@
 
   function updateToggleUI(enabled, listening) {
     toggleDictation.checked = Boolean(enabled);
-    const t = (i18n && i18n[currentLang]) ? i18n[currentLang] : (i18n ? i18n['en-IN'] : {});
+    const t = (i18n && i18n[currentLang]) ? i18n[currentLang] : (i18n ? i18n['te-IN'] : {});
 
     if (enabled) {
       dictationStatusBadge.textContent = 'ON';
       dictationStatusBadge.className = 'status-badge on';
       if (listening) {
-        setStatusMessage(t.listening || `Listening... (${currentLang})`, 'success');
+        setStatusMessage(t.listening || `వింటున్నాను... (${currentLang})`, 'success');
       } else {
-        setStatusMessage(t.idle || 'Ready to speak', 'info');
+        setStatusMessage(t.idle || 'సిద్ధంగా ఉంది', 'info');
       }
     } else {
       dictationStatusBadge.textContent = 'OFF';
       dictationStatusBadge.className = 'status-badge off';
-      setStatusMessage(t.dictationOff || 'Dictation is OFF', 'info');
+      setStatusMessage(t.dictationOff || 'డిక్టేషన్ ఆఫ్‌లో ఉంది', 'info');
+    }
+  }
+
+  function updateModeUI(mode) {
+    currentMode = mode;
+    if (mode === 'formal') {
+      btnModeFormal.classList.add('active');
+      btnModeDictation.classList.remove('active');
+      formalLangGroup.style.display = 'block';
+    } else {
+      btnModeDictation.classList.add('active');
+      btnModeFormal.classList.remove('active');
+      formalLangGroup.style.display = 'none';
     }
   }
 
@@ -77,29 +95,41 @@
   }
 
   function initPopup() {
-    // 1. Load saved preferences from chrome.storage (sendCommand defaults to true)
-    chrome.storage.local.get(['lang', 'sendCommand'], function (result) {
+    // 1. Load preferences from chrome.storage (Default Telugu, Voice-send OFF)
+    chrome.storage.local.get(['lang', 'sendCommand', 'mode', 'formalOutputLang'], function (result) {
       if (result && result.lang) {
-        currentLang = normalizeLang(result.lang);
+        currentLang = normalizeLang(result.lang, 'te-IN');
       } else {
-        currentLang = 'en-IN';
+        currentLang = 'te-IN';
       }
       langSelect.value = currentLang;
 
       if (result && typeof result.sendCommand === 'boolean') {
         chkSendCommand.checked = result.sendCommand;
       } else {
-        chkSendCommand.checked = true;
-        chrome.storage.local.set({ sendCommand: true });
+        chkSendCommand.checked = false; // Voice-send OFF by default
+        chrome.storage.local.set({ sendCommand: false });
       }
+
+      if (result && (result.mode === 'dictation' || result.mode === 'formal')) {
+        currentMode = result.mode;
+      } else {
+        currentMode = 'dictation';
+      }
+      updateModeUI(currentMode);
+
+      if (result && result.formalOutputLang) {
+        formalOutputLang = result.formalOutputLang;
+        formalOutSelect.value = formalOutputLang;
+      }
+
       applyLanguage(currentLang);
     });
 
     // 2. Query active tab
     chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
       if (!tabs || tabs.length === 0) {
-        setStatusMessage('No active tab detected.', 'warning');
-        toggleDictation.disabled = true;
+        setStatusMessage('No active tab found', 'error');
         return;
       }
 
@@ -108,97 +138,111 @@
 
       if (isRestrictedUrl(activeTab.url)) {
         toggleDictation.disabled = true;
-        const t = (i18n && i18n[currentLang]) ? i18n[currentLang] : (i18n ? i18n['en-IN'] : {});
-        setStatusMessage(t.restrictedPage || 'Chrome does not allow extensions on this page.', 'warning');
+        dictationStatusBadge.textContent = 'N/A';
+        dictationStatusBadge.className = 'status-badge off';
+        setStatusMessage(getI18nText('restrictedPage') || 'Chrome restricts extensions on this page.', 'error');
         return;
       }
 
-      // Check tab state by sending message to content script
-      queryTabState(activeTabId, true);
-    });
-  }
-
-  function queryTabState(tabId, canInject = true) {
-    chrome.tabs.sendMessage(tabId, { type: 'GET_STATE' }, function (response) {
-      if (chrome.runtime.lastError) {
-        if (canInject && chrome.scripting) {
-          setStatusMessage('Connecting to page...', 'info');
+      // Query content script state
+      chrome.tabs.sendMessage(activeTabId, { type: 'GET_STATE' }, function (response) {
+        if (chrome.runtime.lastError) {
+          // Content script not yet injected
           chrome.scripting.executeScript(
             {
-              target: { tabId: tabId },
+              target: { tabId: activeTabId },
               files: ['content-helpers.js', 'content.js']
             },
             function () {
               if (chrome.runtime.lastError) {
-                setStatusMessage('Cannot inject dictation on this page.', 'warning');
-                toggleDictation.disabled = true;
+                setStatusMessage('Could not inject into this tab', 'error');
               } else {
-                setTimeout(() => queryTabState(tabId, false), 150);
+                updateToggleUI(false, false);
               }
             }
           );
-        } else {
-          setStatusMessage('Refresh page or navigate to an http/https site.', 'warning');
+        } else if (response) {
+          updateToggleUI(response.enabled, response.listening);
+          if (response.lang) {
+            currentLang = normalizeLang(response.lang, 'te-IN');
+            langSelect.value = currentLang;
+            applyLanguage(currentLang);
+          }
+          if (response.mode) {
+            updateModeUI(response.mode);
+          }
         }
-        return;
-      }
+      });
+    });
 
-      if (response) {
-        toggleDictation.disabled = false;
-        if (response.lang) {
-          currentLang = normalizeLang(response.lang);
-          langSelect.value = currentLang;
-          applyLanguage(currentLang);
+    // 3. Listen for toggle changes
+    toggleDictation.addEventListener('change', function () {
+      const willEnable = toggleDictation.checked;
+      if (!activeTabId) return;
+
+      chrome.tabs.sendMessage(activeTabId, { type: 'SET_ENABLED', value: willEnable }, function (response) {
+        if (chrome.runtime.lastError) {
+          setStatusMessage('Could not communicate with tab', 'error');
+        } else if (response) {
+          updateToggleUI(response.enabled, response.listening);
         }
-        if (typeof response.sendCommand === 'boolean') {
-          chkSendCommand.checked = response.sendCommand;
-        }
-        updateToggleUI(response.enabled, response.listening);
+      });
+    });
+
+    // 4. Mode toggles
+    btnModeDictation.addEventListener('click', () => {
+      updateModeUI('dictation');
+      chrome.storage.local.set({ mode: 'dictation' });
+      if (activeTabId) {
+        chrome.tabs.sendMessage(activeTabId, { type: 'SET_MODE', mode: 'dictation' }, () => {
+          if (chrome.runtime.lastError) void chrome.runtime.lastError;
+        });
       }
+    });
+
+    btnModeFormal.addEventListener('click', () => {
+      updateModeUI('formal');
+      chrome.storage.local.set({ mode: 'formal' });
+      if (activeTabId) {
+        chrome.tabs.sendMessage(activeTabId, { type: 'SET_MODE', mode: 'formal' }, () => {
+          if (chrome.runtime.lastError) void chrome.runtime.lastError;
+        });
+      }
+    });
+
+    // 5. Language selector changes
+    langSelect.addEventListener('change', function () {
+      const selected = normalizeLang(langSelect.value, 'te-IN');
+      currentLang = selected;
+      applyLanguage(currentLang);
+
+      chrome.storage.local.set({ lang: currentLang }, function () {
+        if (activeTabId) {
+          chrome.tabs.sendMessage(activeTabId, { type: 'SET_LANG', lang: currentLang }, () => {
+            if (chrome.runtime.lastError) void chrome.runtime.lastError;
+          });
+        }
+      });
+    });
+
+    // 6. Formal Output Language changes
+    formalOutSelect.addEventListener('change', function () {
+      formalOutputLang = formalOutSelect.value;
+      chrome.storage.local.set({ formalOutputLang });
+    });
+
+    // 7. Voice Send command checkbox
+    chkSendCommand.addEventListener('change', function () {
+      const enabledVal = chkSendCommand.checked;
+      chrome.storage.local.set({ sendCommand: enabledVal }, function () {
+        if (activeTabId) {
+          chrome.tabs.sendMessage(activeTabId, { type: 'SET_SEND_COMMAND', sendCommand: enabledVal }, () => {
+            if (chrome.runtime.lastError) void chrome.runtime.lastError;
+          });
+        }
+      });
     });
   }
-
-  // Event Listeners
-  toggleDictation.addEventListener('change', function () {
-    const shouldEnable = toggleDictation.checked;
-    if (!activeTabId) return;
-
-    chrome.tabs.sendMessage(activeTabId, { type: 'SET_ENABLED', value: shouldEnable }, function (response) {
-      if (chrome.runtime.lastError) {
-        setStatusMessage('Could not toggle dictation. Please refresh page.', 'error');
-        toggleDictation.checked = !shouldEnable;
-        return;
-      }
-      if (response) {
-        updateToggleUI(response.enabled, response.listening);
-      }
-    });
-  });
-
-  langSelect.addEventListener('change', function () {
-    const selected = normalizeLang(langSelect.value);
-    currentLang = selected;
-    applyLanguage(selected);
-    chrome.storage.local.set({ lang: selected });
-
-    // Notify content script immediately to restart recognizer with new language
-    if (activeTabId) {
-      chrome.tabs.sendMessage(activeTabId, { type: 'SET_LANG', lang: selected }, function () {
-        void chrome.runtime.lastError;
-      });
-    }
-  });
-
-  chkSendCommand.addEventListener('change', function () {
-    const val = chkSendCommand.checked;
-    chrome.storage.local.set({ sendCommand: val });
-
-    if (activeTabId) {
-      chrome.tabs.sendMessage(activeTabId, { type: 'SET_SEND_COMMAND', sendCommand: val }, function () {
-        void chrome.runtime.lastError;
-      });
-    }
-  });
 
   document.addEventListener('DOMContentLoaded', initPopup);
 })();

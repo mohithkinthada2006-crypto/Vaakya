@@ -1,83 +1,92 @@
-# Vaakya Dictation — Chrome Extension (Manifest V3)
+# Vaakya Dictation & Formal Message Assistant (Manifest V3)
 
-> Voice-first dictation assistant for any website (WhatsApp Web, Gmail, search inputs, forms, and web apps) in **Telugu (te-IN)**, **Hindi (hi-IN)**, and **English (en-IN)**.
+> Production-ready Chrome Extension for voice typing and formal message generation in **Telugu (`te-IN`)**, **Hindi (`hi-IN`)**, and **English (`en-IN`)**.
 
 ---
 
 ## 🚀 Quick Setup (Load Unpacked)
 
 1. Open **Google Chrome** or **Microsoft Edge**.
-2. Navigate to `chrome://extensions` in the address bar.
-3. Toggle on **Developer mode** (top-right corner).
+2. Navigate to `chrome://extensions`.
+3. Toggle ON **Developer mode** (top-right corner).
 4. Click **Load unpacked** (top-left).
-5. Browse to this project's folder and select the `extension` directory:
+5. Select the `extension` folder inside this repository:
    `c:\Users\mohitkumar\Documents\Vaakya\extension`
-6. Pin **Vaakya Dictation** to your browser toolbar for quick access.
-7. If you update the extension code at any time, click the **Reload** (circular arrow) button on the Vaakya card in `chrome://extensions` and refresh any open tabs (e.g. WhatsApp Web).
+6. Pin **Vaakya** to your browser toolbar for instant access.
+7. Click the extension icon or press **`Alt + Shift + V`** to activate.
 
 ---
 
-## ⌨️ How to Use
+## 🎯 Two Distinct Modes
 
-1. Click into **any text box**, `<textarea>`, or contenteditable editor on any website (e.g. WhatsApp Web, Gmail, search engines, or the test page at [http://localhost:3000/extension.html](http://localhost:3000/extension.html)).
-2. Toggle dictation **ON**:
-   - Press **`Alt + Shift + V`** (default shortcut), OR
-   - Click the extension icon in the toolbar and switch the toggle to **ON**, OR
-   - Click the floating round microphone button in the bottom-right corner.
-3. Speak in **Telugu**, **Hindi**, or **English**.
-4. The recognized transcript is typed directly into the active text box as you speak.
-5. A floating status bubble shows the active language (e.g., `Listening... Telugu (te-IN) • Voice send: on`) and displays what was heard for 3 seconds (`Heard (te-IN): "నమస్తే"`).
+### 1. Mode 1: Dictation Mode (Exact Speech-to-Text)
+- Converts speech into text directly without altering wording, translating, or applying AI transformations.
+- Full Unicode preservation for Telugu, Devanagari, punctuation, numbers, and emojis.
+- Chromium Indic speech results reporting confidence 0 are retained and typed.
+- Native value setters and synthetic `input` and `change` events support standard inputs, textareas, and contenteditable editors (WhatsApp Web, Gmail, CMS forms).
+
+### 2. Mode 2: Formal Message Mode (AI Message Polishing)
+- Converts natural, spoken speech into a polite, respectful formal message.
+- Example:
+  - **Spoken:** *"Sir, naaku repu fever undi, nenu class ki raalenu, leave ivvandi."*
+  - **Generated:** *"Respected Sir, I have a fever and will not be able to attend class tomorrow. Kindly grant me leave."*
+- **Output Language Selection:** Choose between:
+  - *Formal English* (`en`)
+  - *Formal Telugu* (`te`)
+  - *Keep as Spoken* (`same`)
+- **Voice Refinement Instructions:** Speak instructions directly to adjust the message:
+  - *"Chinnaga cheyyi"* / *"Short ga cheyyi"* (Makes message shorter)
+  - *"Inka polite ga"* (Makes message softer and more polite)
+  - *"Manager ki soft ga"* (Tunes tone for a workplace manager)
+  - *"Teacher ki formal ga"* (Tunes tone for a professor/teacher)
+  - *"English lo cheyyi"* / *"Telugu lo cheyyi"* (Switches language)
+  - *"Vere version"* (Generates an alternative version)
+- **Safety Guarantee:** Generated formal messages are shown in the floating interface for user review. Never sent automatically without explicit send button click or enabled voice-send command.
 
 ---
 
 ## 🗣️ Supported Voice Send Commands
 
-When **"Say 'send' to send the message"** is enabled in the popup (default: **ON**), you can append a voice command or say it standalone:
+Voice-send is **OFF by default** (`sendCommand: false`) and can be enabled via the extension popup or the floating UI pill.
 
-| Language | Recognized Phrases (Voice Commands) |
-|---|---|
+| Language | Spoken Trigger Phrases |
+| :--- | :--- |
 | **English** | `send`, `send it`, `send it now`, `send this`, `send message`, `send the message` |
-| **Hindi** | `bhejo`, `bhej do`, `bhejiye`, `bhejiye na`, `भेजो`, `भेज दो`, `भेजिए`, `भेज दीजिए`, `सेंड`, `सेंड इट` |
 | **Telugu** | `pampu`, `pampandi`, `pampinchu`, `పంపు`, `పంపండి`, `పంపించు`, `పంపించండి`, `సెండ్`, `సెండ్ ఇట్` |
+| **Hindi** | `bhejo`, `bhej do`, `bhejiye`, `bhejiye na`, `भेजो`, `भेज दो`, `भेजिए`, `भेज दीजिए`, `सेंड`, `सेंड इट` |
 
-### Trailing Command Behavior & Limitation
-- **Trailing Match:** Saying *"hello how are you send it"* will type *"hello how are you"* into the chat box, wait 250ms for React/DraftJS state to register, and automatically trigger the Send button.
-- **Standalone Match:** If the text box already contains text and you say *"send it"* or *"भेजो"* or *"పంపు"*, the extension will detect the send command and click Send.
-- **Mid-sentence limitation:** The phrase is only treated as a send command if it appears at the **very end** of the spoken sentence. Phrases mid-sentence (e.g., *"I will send it tomorrow"* or *"hum kal bhejenge"*) will be typed literally without triggering Send.
-
----
-
-## 🛠️ WhatsApp Web Integration Details
-
-WhatsApp Web constructs its DOM dynamically with React/Draft.js:
-1. When text is inserted, WhatsApp renders the Send button with an `aria-label="Send"` or `data-icon="send"`.
-2. The extension searches for the send button with a 5-tier scoped selector hierarchy starting from the chat box's `<footer>`, retrying up to 6 times (150ms apart) to give WhatsApp time to render the button.
-3. When found, it dispatches the complete input event sequence (`pointerdown` → `mousedown` → `pointerup` → `mouseup` → `click`).
-4. If no send button is detected after retries, it dispatches an Enter key event (`keydown` / `keyup` with `bubbles: true`).
-5. Truthful feedback is provided in the floating UI:
-   - *"Sent"*
-   - *"Nothing to send"* (if input is empty)
-   - *"Couldn't find the Send button. Press Enter yourself."*
+### Safety & Ambiguity Handling
+- **Trailing Match:** Saying *"hello how are you send it"* types *"hello how are you"*, waits 250ms, and dispatches send.
+- **Ambiguity Guard:** Sentences starting with *"I will send"*, *"I will send it tomorrow"*, *"main bhejunga"*, or *"nenu pampistha"* are classified as ordinary content and will **NEVER** trigger an automatic send.
 
 ---
 
-## 🔍 Troubleshooting
+## 💬 WhatsApp Web Dedicated Integration
 
-1. **Telugu or Hindi not typing?**
-   - Click the Vaakya extension icon in the toolbar.
-   - Select **Telugu** or **Hindi** in the dropdown.
-   - Turn dictation **OFF** and then back **ON** (or press `Alt + Shift + V`).
-   - Check the floating badge on the bottom right: verify it says `Listening... Telugu (te-IN)` or `Listening... Hindi (hi-IN)`.
-   - If audio is silent or Chrome speech engine didn't catch speech within 8 seconds, the bubble displays a prompt: *"No speech heard. Check your microphone or speak louder."*
-2. **Changes not applying?**
-   - Open `chrome://extensions`, click **Reload** on Vaakya Dictation, and refresh the target tab (`F5`).
-3. **Microphone permission blocked?**
-   - Check the camera/microphone icon in Chrome's address bar and ensure microphone access is set to **Allow**.
+- **Active Conversation Verification:** Checks for an active conversation header (`#main header`) before executing a send action, preventing accidental messages into empty or wrong chats.
+- **Composer Selection:** Automatically targets WhatsApp's DraftJS/contenteditable composer in the conversation footer (`footer div[contenteditable="true"]`).
+- **Scoped Send Button Finder:** Scopes search strictly to the conversation footer first, then parent container, retrying up to 6 times (150ms apart) to handle React DOM mounting latency.
+- **Honest Feedback:** Reports truthful statuses:
+  - *"Send button clicked (actual delivery status depends on WhatsApp)"*
+  - *"Please select an active WhatsApp conversation first"*
+  - *"Nothing to send"*
+  - *"Couldn't find the Send button. Press Enter yourself."*
 
 ---
 
-## 🧪 Verification & Automated Testing
+## 🛡️ Permissions Explained
 
-- **Pure unit tests:** Run `npm test` to execute all tests including `tests/extension-helpers.test.js`.
-- **In-browser testing:** Open [http://localhost:3000/extension.html](http://localhost:3000/extension.html) to test with the interactive mock chat box and 7 simulation buttons.
-- **Environment note:** In headless terminal environments without a physical microphone or live authenticated WhatsApp session, automated DOM event simulation and unit test suites are used to verify full pipeline correctness.
+- `storage`: Persists user language preference (`lang`, default `te-IN`), mode (`mode`, default `dictation`), output language, and voice-send toggle (`sendCommand`, default `false`).
+- `scripting` & `activeTab`: Injects and connects the content script when opening a tab loaded prior to extension installation.
+- `host_permissions` (`http://*/*`, `https://*/*`): Enables dictation across web pages (WhatsApp Web, forms, email, web portals).
+
+---
+
+## 🧪 Testing with Real-World Test Area
+
+Open [http://localhost:3000/extension.html](http://localhost:3000/extension.html) with the extension installed to access:
+- Single-line `<input>` test box
+- Multi-line `<textarea>` test box
+- Rich `contenteditable` editor
+- Mock WhatsApp Chat Box with dynamic send button and sent messages list
+- 11 Simulation buttons testing Telugu, Hindi, English, Voice Send, Ambiguity safety, and Formal Mode refinements.

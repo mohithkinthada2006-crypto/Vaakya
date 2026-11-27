@@ -1,6 +1,6 @@
 /**
  * extension/content-helpers.js
- * Pure helper functions for Vaakya Dictation.
+ * Pure helper functions for Vaakya Dictation & Formal Message Mode.
  * Unicode-safe for Telugu, Hindi, and English.
  * Safe to import in browser content scripts, extension popup, and Node.js test runners.
  */
@@ -14,35 +14,11 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  // Localization dictionary for extension bubble and popup UI
+  // Localization dictionary for extension floating UI and popup UI
   const i18n = {
-    'en-IN': {
-      extName: 'Vaakya Dictation',
-      tagline: 'Voice typing for any text box',
-      dictationOn: 'Dictation is ON',
-      dictationOff: 'Dictation is OFF',
-      listening: 'Listening... English (en-IN)',
-      idle: 'Click a text box & speak',
-      micBlocked: 'Microphone blocked. Click the lock icon in the address bar and allow Microphone for this site, then turn dictation on again.',
-      noMic: 'No microphone found on your device.',
-      networkErr: 'Speech service needs an internet connection.',
-      unsupported: 'Voice typing needs Google Chrome or Edge.',
-      clickFirst: 'Click a text box first, then speak.',
-      rateLimitStopped: 'Dictation stopped. Tap the mic to start again.',
-      couldNotType: "Couldn't type here. Text copied: press Ctrl+V",
-      sent: 'Sent',
-      nothingToSend: 'Nothing to send',
-      noSendButton: "Couldn't find the Send button. Press Enter yourself.",
-      saySendLabel: "Say 'send' to send the message",
-      restrictedPage: 'Chrome does not allow extensions on this page.',
-      langLabel: 'Language',
-      shortcutHint: 'Shortcut: Alt+Shift+V',
-      noSpeechWarning: 'No speech recognized in English. Speak clearly and close to the mic, check the microphone, or pick another language.',
-      langName: 'English (en-IN)'
-    },
     'te-IN': {
       extName: 'వాక్య డిక్టేషన్',
-      tagline: 'ఏ టెక్స్ట్ బాక్స్‌లోనైనా వాయిస్ టైపింగ్',
+      tagline: 'ఏ టెక్స్ట్ బాక్స్‌లోనైనా వాయిస్ టైపింగ్ & ఫార్మల్ మెసేజ్',
       dictationOn: 'డిక్టేషన్ ఆన్‌లో ఉంది',
       dictationOff: 'డిక్టేషన్ ఆఫ్‌లో ఉంది',
       listening: 'వింటున్నాను... తెలుగు (te-IN)',
@@ -55,18 +31,36 @@
       rateLimitStopped: 'డిక్టేషన్ ఆగింది. మళ్లీ ప్రారంభించడానికి మైక్ నొక్కండి.',
       couldNotType: 'ఇక్కడ టైప్ చేయడం సాధ్యం కాలేదు. కాపీ చేయబడింది: Ctrl+V నొక్కండి.',
       sent: 'పంపబడింది',
+      sending: 'పంపుతున్నాము...',
       nothingToSend: 'పంపడానికి ఏమీ లేదు',
       noSendButton: 'Send బటన్ కనుగొనబడలేదు. మీరే Enter నొక్కండి.',
-      saySendLabel: "'పంపు' అని చెప్పి మెసేజ్ పంపండి",
+      saySendLabel: "'పంపు' అని చెప్పి మెసేజ్ పంపండి (Voice Send)",
       restrictedPage: 'ఈ పేజీలో బ్రౌజర్ ఎక్స్‌టెన్షన్‌లను అనుమతించదు.',
       langLabel: 'భాష',
       shortcutHint: 'షార్ట్‌కట్: Alt+Shift+V',
       noSpeechWarning: 'తెలుగులో మాటలు గుర్తించబడలేదు. మైక్రోఫోన్ దగ్గరగా స్పష్టంగా మాట్లాడండి లేదా వేరే భాషను ఎంచుకోండి.',
-      langName: 'తెలుగు (te-IN)'
+      langName: 'తెలుగు (te-IN)',
+      modeDictation: 'డిక్టేషన్ మోడ్',
+      modeFormal: 'ఫార్మల్ మోడ్',
+      formalTargetEn: 'ఫార్మల్ ఇంగ్లీష్',
+      formalTargetTe: 'ఫార్మల్ తెలుగు',
+      formalTargetSame: 'యథాతథంగా',
+      rewriting: 'సందేశాన్ని సరిచేస్తున్నాము...',
+      copied: 'కాపీ చేయబడింది!',
+      copyBtn: 'కాపీ',
+      editBtn: 'ఎడిట్',
+      sendBtn: 'పంపు',
+      clearBtn: 'క్లియర్',
+      retryBtn: 'మళ్లీ ప్రయత్నించు',
+      voiceSendBadgeOn: 'వాయిస్ సెండ్: ఆన్',
+      voiceSendBadgeOff: 'వాయిస్ సెండ్: ఆఫ్',
+      waNoActiveChat: 'ముందుగా WhatsApp లో ఒక చాట్ తెరవండి.',
+      waSendTriggered: 'Send బటన్ క్లిక్ చేయబడింది (డెలివరీ స్థితి WhatsApp పై ఆధారపడి ఉంటుంది).',
+      aiUnavailableNotice: 'AI సర్వర్ అందుబాటులో లేదు. అసలు మాటలను ప్రదర్శిస్తున్నాము.'
     },
     'hi-IN': {
       extName: 'वाक्य डिक्टेशन',
-      tagline: 'किसी भी टेक्स्ट बॉक्स में बोलकर टाइप करें',
+      tagline: 'किसी भी टेक्स्ट बॉक्स में बोलकर टाइप करें और फॉर्मल संदेश बनाएं',
       dictationOn: 'डिक्टेशन ऑन है',
       dictationOff: 'डिक्टेशन ऑफ है',
       listening: 'सुन रहा हूँ... हिन्दी (hi-IN)',
@@ -78,25 +72,87 @@
       clickFirst: 'पहले किसी टेक्स्ट बॉक्स पर क्लिक करें, फिर बोलें।',
       rateLimitStopped: 'डिक्टेशन रुक गया। फिर से शुरू करने के लिए माइक दबाएं।',
       couldNotType: 'यहाँ टाइप नहीं हो सका। टेक्स्ट कॉपी हो गया: Ctrl+V दबाएं।',
-      sent: 'भेज दिया',
+      sent: 'भेज दिया गया',
+      sending: 'भेज रहे हैं...',
       nothingToSend: 'भेजने के लिए कुछ नहीं है',
       noSendButton: 'Send बटन नहीं मिला। कृपया खुद Enter दबाएं।',
-      saySendLabel: "'भेजो' बोलकर संदेश भेजें",
+      saySendLabel: "'भेजो' बोलकर संदेश भेजें (Voice Send)",
       restrictedPage: 'क्रोम इस पेज पर एक्सटेंशन की अनुमति नहीं देता।',
       langLabel: 'भाषा',
       shortcutHint: 'शॉर्टकट: Alt+Shift+V',
       noSpeechWarning: 'हिन्दी में कोई आवाज़ नहीं पहचानी गई। साफ़ और माइक के पास बोलें, या दूसरी भाषा चुनें।',
-      langName: 'हिन्दी (hi-IN)'
+      langName: 'हिन्दी (hi-IN)',
+      modeDictation: 'डिक्टेशन मोड',
+      modeFormal: 'फॉर्मल संदेश मोड',
+      formalTargetEn: 'फॉर्मल अंग्रेज़ी',
+      formalTargetTe: 'फॉर्मल तेलुगु',
+      formalTargetSame: 'बोले अनुसार',
+      rewriting: 'संदेश को औपचारिक बना रहे हैं...',
+      copied: 'कॉपी हो गया!',
+      copyBtn: 'कॉपी',
+      editBtn: 'एडिट',
+      sendBtn: 'भेजें',
+      clearBtn: 'हटाएं',
+      retryBtn: 'पुनः प्रयास',
+      voiceSendBadgeOn: 'वॉयस सेंड: ऑन',
+      voiceSendBadgeOff: 'वॉयस सेंड: ऑफ',
+      waNoActiveChat: 'पहले WhatsApp पर कोई चैट खोलें।',
+      waSendTriggered: 'Send बटन दबाया गया (डिलीवरी स्थिति अज्ञात है)।',
+      aiUnavailableNotice: 'AI सर्वर उपलब्ध नहीं है। मूल संदेश दिखाया जा रहा है।'
+    },
+    'en-IN': {
+      extName: 'Vaakya Dictation',
+      tagline: 'Voice typing & formal messages for any text box',
+      dictationOn: 'Dictation is ON',
+      dictationOff: 'Dictation is OFF',
+      listening: 'Listening... English (en-IN)',
+      idle: 'Click a text box & speak',
+      micBlocked: 'Microphone blocked. Click the lock icon in the address bar and allow Microphone for this site, then turn dictation on again.',
+      noMic: 'No microphone found on your device.',
+      networkErr: 'Speech service needs an internet connection.',
+      unsupported: 'Voice typing needs Google Chrome or Edge.',
+      clickFirst: 'Click a text box first, then speak.',
+      rateLimitStopped: 'Dictation stopped. Tap the mic to start again.',
+      couldNotType: "Couldn't type here. Text copied: press Ctrl+V",
+      sent: 'Sent',
+      sending: 'Sending...',
+      nothingToSend: 'Nothing to send',
+      noSendButton: "Couldn't find the Send button. Press Enter yourself.",
+      saySendLabel: "Say 'send' to send the message (Voice Send)",
+      restrictedPage: 'Chrome does not allow extensions on this page.',
+      langLabel: 'Language',
+      shortcutHint: 'Shortcut: Alt+Shift+V',
+      noSpeechWarning: 'No speech recognized in English. Speak clearly and close to the mic, check the microphone, or pick another language.',
+      langName: 'English (en-IN)',
+      modeDictation: 'Dictation Mode',
+      modeFormal: 'Formal Message Mode',
+      formalTargetEn: 'Formal English',
+      formalTargetTe: 'Formal Telugu',
+      formalTargetSame: 'Keep as Spoken',
+      rewriting: 'Generating formal message...',
+      copied: 'Copied to clipboard!',
+      copyBtn: 'Copy',
+      editBtn: 'Edit',
+      sendBtn: 'Send',
+      clearBtn: 'Clear',
+      retryBtn: 'Retry',
+      voiceSendBadgeOn: 'Voice send: on',
+      voiceSendBadgeOff: 'Voice send: off',
+      waNoActiveChat: 'Please select an active WhatsApp conversation first.',
+      waSendTriggered: 'Send button clicked (actual delivery status depends on WhatsApp).',
+      aiUnavailableNotice: 'AI rewriting is unavailable. Showing original transcript.'
     }
   };
 
   /**
    * Normalize any input language string to exactly 'te-IN' | 'hi-IN' | 'en-IN'
+   * Defaults to 'te-IN' (Telugu) as primary target region is AP/Telangana.
    * @param {string} v
+   * @param {'te-IN' | 'hi-IN' | 'en-IN'} [defaultLang='te-IN']
    * @returns {'te-IN' | 'hi-IN' | 'en-IN'}
    */
-  function normalizeLang(v) {
-    if (!v || typeof v !== 'string') return 'en-IN';
+  function normalizeLang(v, defaultLang = 'te-IN') {
+    if (!v || typeof v !== 'string') return defaultLang;
     const s = v.trim().toLowerCase();
 
     if (s === 'te' || s === 'te-in' || s === 'telugu' || s.startsWith('te')) {
@@ -108,7 +164,7 @@
     if (s === 'en' || s === 'en-in' || s === 'english' || s.startsWith('en')) {
       return 'en-IN';
     }
-    return 'en-IN';
+    return defaultLang;
   }
 
   /**
@@ -175,6 +231,34 @@
     return b.length - a.length;
   });
 
+  // Ambiguous sentences that should NOT trigger automatic send
+  const AMBIGUOUS_SEND_PREFIXES = [
+    'i will send',
+    'i shall send',
+    'ill send',
+    'main bhejunga',
+    'main bhejungi',
+    'ham bhejenge',
+    'nenu pampistha',
+    'nenu pampistanu',
+    'memu pampistamu'
+  ];
+
+  /**
+   * Check if text is ambiguous (e.g. "I will send it tomorrow", "I will send it")
+   * @param {string} normText
+   * @returns {boolean}
+   */
+  function isAmbiguousSend(normText) {
+    if (!normText) return false;
+    for (const prefix of AMBIGUOUS_SEND_PREFIXES) {
+      if (normText === prefix || normText.startsWith(prefix + ' ')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /**
    * Check if text exactly equals any send command
    * @param {string} text
@@ -184,6 +268,13 @@
   function isSendCommand(text, enabled = true) {
     if (!enabled) return false;
     const clean = normalizeCommand(text);
+    if (!clean) return false;
+
+    // Reject ambiguous ordinary sentences
+    if (isAmbiguousSend(clean)) {
+      return false;
+    }
+
     return NORMALIZED_SEND_PHRASES_SET.has(clean);
   }
 
@@ -206,6 +297,11 @@
 
     const norm = normalizeCommand(trimmed);
 
+    // Safety: If the message starts with "I will send", it is ordinary content
+    if (isAmbiguousSend(norm)) {
+      return { body: trimmed, send: false };
+    }
+
     // Case 1: The entire text equals a send command
     if (NORMALIZED_SEND_PHRASES_SET.has(norm)) {
       return { body: '', send: true };
@@ -221,10 +317,15 @@
 
         if (originalWords.length > phraseWordCount) {
           const bodyWords = originalWords.slice(0, originalWords.length - phraseWordCount);
-          return {
-            body: bodyWords.join(' ').trim(),
-            send: true
-          };
+          const body = bodyWords.join(' ').trim();
+
+          // Double check the body does not create an ambiguous phrase
+          const normBody = normalizeCommand(body);
+          if (isAmbiguousSend(normBody)) {
+            return { body: trimmed, send: false };
+          }
+
+          return { body, send: true };
         }
       }
     }
@@ -232,27 +333,96 @@
     return { body: trimmed, send: false };
   }
 
+  // Refinement patterns for Mode 2 (Formal Message Mode)
+  const REFINEMENT_PATTERNS = [
+    {
+      type: 'short',
+      regex: /^(short\s*ga\s*cheyyi|chinnaga\s*cheyyi|short\s*karo|chota\s*karo|make\s*it\s*shorter|shorter|make\s*it\s*brief|brief)$/i,
+      prompt: 'Make the message more concise, crisp, and shorter.'
+    },
+    {
+      type: 'polite',
+      regex: /^(inka\s*polite\s*ga|polite\s*ga\s*cheyyi|aur\s*polite\s*karo|more\s*polite|softer|make\s*it\s*politer|soft\s*ga)$/i,
+      prompt: 'Make the message softer, gentler, and more polite.'
+    },
+    {
+      type: 'formal',
+      regex: /^(formal\s*ga\s*cheyyi|formal\s*karo|more\s*formal|make\s*it\s*formal)$/i,
+      prompt: 'Make the message more formal, polite, and professional.'
+    },
+    {
+      type: 'manager',
+      regex: /^(manager\s*ki\s*soft\s*ga|manager\s*ke\s*liye\s*soft|soft\s*for\s*manager)$/i,
+      prompt: 'Tune the tone specifically for a workplace manager: respectful, clear, and professional.'
+    },
+    {
+      type: 'teacher',
+      regex: /^(teacher\s*ki\s*formal\s*ga|teacher\s*ke\s*liye\s*formal|formal\s*for\s*teacher|sir\s*ki\s*formal\s*ga)$/i,
+      prompt: 'Tune the tone specifically for a teacher or college professor: respectful and humble.'
+    },
+    {
+      type: 'lang_en',
+      regex: /^(english\s*lo\s*cheyyi|english\s*lo|english\s*mein|in\s*english|to\s*english)$/i,
+      prompt: 'Translate and format as polished formal English.',
+      outputLang: 'en'
+    },
+    {
+      type: 'lang_te',
+      regex: /^(telugu\s*lo\s*cheyyi|telugu\s*lo|telugu\s*mein|in\s*telugu|to\s*telugu)$/i,
+      prompt: 'Translate and format as polished formal Telugu.',
+      outputLang: 'te'
+    },
+    {
+      type: 'retry',
+      regex: /^(vere\s*version|another\s*version|doosra\s*version|different\s*version|try\s*again)$/i,
+      prompt: 'Provide an alternative phrasing of the message.'
+    }
+  ];
+
   /**
-   * Extract final non-empty transcripts from SpeechRecognitionEvent results.
-   * Crucial: Chrome often reports confidence 0 for Telugu and Hindi final results.
-   * We do not drop results based on confidence!
+   * Detects if spoken phrase is a voice refinement command for Formal Message Mode
+   * @param {string} text
+   * @returns {{ isRefinement: boolean, type?: string, instruction?: string, outputLang?: string, raw?: string }}
+   */
+  function isRefinementCommand(text) {
+    if (!text || typeof text !== 'string') return { isRefinement: false };
+    const norm = normalizeCommand(text);
+    for (const item of REFINEMENT_PATTERNS) {
+      if (item.regex.test(norm)) {
+        return {
+          isRefinement: true,
+          type: item.type,
+          instruction: item.prompt,
+          outputLang: item.outputLang || null,
+          raw: text
+        };
+      }
+    }
+    return { isRefinement: false };
+  }
+
+  /**
+   * Extracts final recognized transcripts from SpeechRecognitionEvent results.
+   * Completely ignores confidence thresholds so Telugu/Hindi results (often confidence: 0) are kept.
    * @param {SpeechRecognitionResultList} results
    * @param {number} [resultIndex=0]
    * @returns {string[]}
    */
   function extractFinalTranscripts(results, resultIndex = 0) {
-    if (!results || typeof results.length !== 'number') return [];
     const finals = [];
+    if (!results) return finals;
 
-    const start = Math.max(0, Number(resultIndex) || 0);
-    for (let i = start; i < results.length; i++) {
+    const start = Math.max(0, resultIndex);
+    const len = results.length || 0;
+
+    for (let i = start; i < len; i++) {
       const res = results[i];
       if (res && res.isFinal) {
-        const item = res[0];
-        if (item && typeof item.transcript === 'string') {
-          const trimmed = item.transcript.trim();
-          if (trimmed.length > 0) {
-            finals.push(trimmed);
+        const alt = res[0];
+        if (alt && typeof alt.transcript === 'string') {
+          const t = alt.transcript.trim();
+          if (t.length > 0) {
+            finals.push(t);
           }
         }
       }
@@ -262,66 +432,64 @@
   }
 
   /**
-   * Adds leading space to newText if existingText is non-empty and does not end in whitespace.
-   * Does NOT alter or filter the Unicode characters of newText.
+   * Prepend a space to incoming text if the target text exists and doesn't already end in whitespace.
    * @param {string} existingText
-   * @param {string} newText
+   * @param {string} incomingText
    * @returns {string}
    */
-  function addLeadingSpace(existingText, newText) {
-    const trimmed = (newText || '').trim();
-    if (!trimmed) return '';
-    if (existingText && existingText.length > 0 && !/\s$/.test(existingText)) {
-      return ' ' + trimmed;
-    }
-    return trimmed;
+  function addLeadingSpace(existingText, incomingText) {
+    const trimmedIncoming = (incomingText || '').trim();
+    if (!trimmedIncoming) return '';
+    if (!existingText || existingText.length === 0) return trimmedIncoming;
+
+    const lastChar = existingText.slice(-1);
+    const isWhitespace = /\s/.test(lastChar);
+
+    return isWhitespace ? trimmedIncoming : ' ' + trimmedIncoming;
   }
 
   /**
-   * Check if a given DOM element or object represents an editable input
-   * @param {object} el
+   * Determine if an element is an editable text container.
+   * Rejects password fields, checkboxes, radios, disabled, and readonly inputs.
+   * @param {HTMLElement} el
    * @returns {boolean}
    */
   function isEditable(el) {
     if (!el || typeof el !== 'object') return false;
 
-    // Check if disabled or readonly
+    // Disabled or readonly elements are not editable
     if (el.disabled || el.readOnly) return false;
 
     const tagName = (el.tagName || '').toUpperCase();
 
-    // 1. Textarea is editable
     if (tagName === 'TEXTAREA') return true;
 
-    // 2. Input element checks
     if (tagName === 'INPUT') {
       const type = (el.type || 'text').toLowerCase();
-      // Explicitly reject passwords and non-textual input types
-      if (
-        type === 'password' ||
-        type === 'checkbox' ||
-        type === 'radio' ||
-        type === 'submit' ||
-        type === 'button' ||
-        type === 'file' ||
-        type === 'hidden' ||
-        type === 'image' ||
-        type === 'range' ||
-        type === 'color' ||
-        type === 'reset'
-      ) {
-        return false;
-      }
-      return true; // text, search, email, url, tel, number, or unspecified
+      // Explicitly reject password, buttons, file uploads, radios, checkboxes, and hidden fields
+      const rejectedTypes = [
+        'password',
+        'checkbox',
+        'radio',
+        'submit',
+        'reset',
+        'button',
+        'file',
+        'hidden',
+        'image',
+        'color',
+        'range'
+      ];
+      return !rejectedTypes.includes(type);
     }
 
-    // 3. Contenteditable or ARIA textbox
-    if (el.isContentEditable === true) return true;
+    // Support contenteditable elements (e.g. WhatsApp Web, Gmail, rich text editors)
+    if (el.isContentEditable) return true;
     if (typeof el.getAttribute === 'function') {
-      const ce = (el.getAttribute('contenteditable') || '').toLowerCase();
-      if (ce === 'true' || ce === '' || ce === 'plaintext-only') return true;
-      const role = (el.getAttribute('role') || '').toLowerCase();
-      if (role === 'textbox' || role === 'searchbox') return true;
+      const ce = el.getAttribute('contenteditable');
+      if (ce === '' || ce === 'true' || ce === 'plaintext-only') return true;
+      const role = el.getAttribute('role');
+      if (role === 'textbox' || role === 'combobox') return true;
     }
 
     return false;
@@ -390,10 +558,12 @@
     // Strategy A: Standard <input> and <textarea>
     if (tagName === 'INPUT' || tagName === 'TEXTAREA') {
       try {
-        const hasProto = tagName === 'TEXTAREA'
-          ? (typeof HTMLTextAreaElement !== 'undefined' ? HTMLTextAreaElement.prototype : null)
-          : (typeof HTMLInputElement !== 'undefined' ? HTMLInputElement.prototype : null);
-        const descriptor = hasProto ? Object.getOwnPropertyDescriptor(hasProto, 'value') : null;
+        const hasTextarea = typeof HTMLTextAreaElement !== 'undefined';
+        const hasInput = typeof HTMLInputElement !== 'undefined';
+        const proto = tagName === 'TEXTAREA'
+          ? (hasTextarea ? HTMLTextAreaElement.prototype : null)
+          : (hasInput ? HTMLInputElement.prototype : null);
+        const descriptor = proto ? Object.getOwnPropertyDescriptor(proto, 'value') : null;
 
         const currentVal = el.value || '';
         const start = typeof el.selectionStart === 'number' ? el.selectionStart : currentVal.length;
@@ -401,7 +571,6 @@
 
         // Apply leading space rule if needed
         const formattedText = addLeadingSpace(currentVal.slice(0, start), text);
-
         const updatedVal = currentVal.slice(0, start) + formattedText + currentVal.slice(end);
 
         if (descriptor && descriptor.set) {
@@ -418,31 +587,35 @@
         } catch (e) {}
 
         // Dispatch synthetic input and change events for reactive frameworks (React, Vue, Angular)
-        el.dispatchEvent(new Event('input', { bubbles: true, cancelable: true }));
-        el.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
+        if (typeof Event !== 'undefined') {
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
         return true;
       } catch (err) {
         console.warn('[Vaakya] Standard input insertion failed:', err);
       }
     }
 
-    // Strategy B: contenteditable (WhatsApp Web, Gmail, rich text editors)
-    if (el.isContentEditable || (el.getAttribute && el.getAttribute('contenteditable') === 'true')) {
+    // Strategy B: Contenteditable / Rich Text (e.g. WhatsApp Web, Gmail)
+    if (el.isContentEditable || (typeof el.getAttribute === 'function' && el.getAttribute('contenteditable'))) {
       try {
-        el.focus();
+        if (typeof el.focus === 'function') el.focus();
 
-        const sel = window.getSelection ? window.getSelection() : null;
+        const win = typeof window !== 'undefined' ? window : null;
+        const sel = win && win.getSelection ? win.getSelection() : null;
         let range = null;
 
         if (sel && sel.rangeCount > 0) {
           range = sel.getRangeAt(0);
-          if (!el.contains(range.commonAncestorContainer)) {
+          if (typeof el.contains === 'function' && !el.contains(range.commonAncestorContainer)) {
             range = null;
           }
         }
 
-        if (!range && sel && document.createRange) {
-          range = document.createRange();
+        const doc = typeof document !== 'undefined' ? document : null;
+        if (!range && sel && doc && doc.createRange) {
+          range = doc.createRange();
           range.selectNodeContents(el);
           range.collapse(false); // caret at the end
           sel.removeAllRanges();
@@ -452,11 +625,13 @@
         const initialLength = (el.textContent || '').length;
 
         // 1. Try document.execCommand('insertText')
-        if (typeof document.execCommand === 'function') {
-          const execSuccess = document.execCommand('insertText', false, text);
+        if (doc && typeof doc.execCommand === 'function') {
+          const execSuccess = doc.execCommand('insertText', false, text);
           const textAfterExec = el.textContent || '';
           if (execSuccess && textAfterExec.length > initialLength) {
-            el.dispatchEvent(new Event('input', { bubbles: true }));
+            if (typeof Event !== 'undefined') {
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+            }
             return true;
           }
         }
@@ -478,14 +653,18 @@
           }
         } catch (pasteErr) {}
 
-        // 3. Fallback: Copy to clipboard so user can paste with Ctrl+V
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).catch(() => {});
+        // 3. Fallback: direct DOM text node append
+        if (doc && typeof doc.createTextNode === 'function') {
+          const textNode = doc.createTextNode(text);
+          el.appendChild(textNode);
+          if (typeof Event !== 'undefined') {
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+          }
+          return true;
         }
-        return false;
       } catch (err) {
         console.warn('[Vaakya] Rich text insertion failed:', err);
-        if (navigator.clipboard && navigator.clipboard.writeText) {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
           try {
             navigator.clipboard.writeText(text);
           } catch (e) {}
@@ -497,17 +676,46 @@
     return false;
   }
 
+  // --- WhatsApp Web Dedicated Integration Helpers ---
+  function isWhatsAppWeb(url) {
+    return typeof url === 'string' && url.includes('web.whatsapp.com');
+  }
+
+  function isWhatsAppChatActive(doc) {
+    if (!doc) return false;
+    const main = doc.querySelector('#main') || doc.querySelector('[data-testid="conversation-panel-wrapper"]');
+    if (!main) return false;
+    const header = main.querySelector('header');
+    return Boolean(header);
+  }
+
+  function getWhatsAppComposer(doc) {
+    if (!doc) return null;
+    return (
+      doc.querySelector('#main footer [contenteditable="true"]') ||
+      doc.querySelector('footer [contenteditable="true"][data-tab="10"]') ||
+      doc.querySelector('footer [contenteditable="true"][role="textbox"]') ||
+      doc.querySelector('#main [contenteditable="true"][role="textbox"]') ||
+      doc.querySelector('footer [contenteditable="true"]')
+    );
+  }
+
   return {
     i18n,
     normalizeLang,
     normalizeCommand,
     isSendCommand,
+    isAmbiguousSend,
     splitTrailingSend,
+    isRefinementCommand,
     extractFinalTranscripts,
     addLeadingSpace,
     isEditable,
     getEditableRoot,
     createRestartRateLimiter,
-    insertText
+    insertText,
+    isWhatsAppWeb,
+    isWhatsAppChatActive,
+    getWhatsAppComposer
   };
 });

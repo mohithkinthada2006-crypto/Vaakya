@@ -11,13 +11,18 @@ const {
   normalizeLang,
   normalizeCommand,
   isSendCommand,
+  isAmbiguousSend,
   splitTrailingSend,
+  isRefinementCommand,
   extractFinalTranscripts,
   addLeadingSpace,
   isEditable,
   getEditableRoot,
   createRestartRateLimiter,
   insertText,
+  isWhatsAppWeb,
+  isWhatsAppChatActive,
+  getWhatsAppComposer,
   i18n
 } = Helpers;
 
@@ -47,12 +52,12 @@ test('Extension Helper - normalizeLang', async (t) => {
     assert.equal(normalizeLang('ENGLISH'), 'en-IN');
   });
 
-  await t.test('defaults unknown or falsy values to en-IN', () => {
-    assert.equal(normalizeLang(''), 'en-IN');
-    assert.equal(normalizeLang(null), 'en-IN');
-    assert.equal(normalizeLang(undefined), 'en-IN');
-    assert.equal(normalizeLang('es-ES'), 'en-IN');
-    assert.equal(normalizeLang(123), 'en-IN');
+  await t.test('defaults unknown or falsy values to te-IN (Telugu default)', () => {
+    assert.equal(normalizeLang(''), 'te-IN');
+    assert.equal(normalizeLang(null), 'te-IN');
+    assert.equal(normalizeLang(undefined), 'te-IN');
+    assert.equal(normalizeLang('es-ES'), 'te-IN');
+    assert.equal(normalizeLang('es-ES', 'en-IN'), 'en-IN');
   });
 });
 
@@ -424,5 +429,99 @@ test('Extension Helper - i18n Strings', async (t) => {
       assert.ok(i18n[code].noSendButton, `Missing noSendButton for ${code}`);
       assert.ok(i18n[code].noSpeechWarning, `Missing noSpeechWarning for ${code}`);
     }
+  });
+});
+
+test('Extension Helper - isAmbiguousSend & Safety Rules', async (t) => {
+  await t.test('detects ambiguous sentences that start with send promises', () => {
+    assert.equal(isAmbiguousSend('i will send it tomorrow'), true);
+    assert.equal(isAmbiguousSend('i will send'), true);
+    assert.equal(isAmbiguousSend('main bhejunga kal'), true);
+    assert.equal(isAmbiguousSend('nenu pampistha repu'), true);
+  });
+
+  await t.test('allows actual send commands without ambiguous prefix', () => {
+    assert.equal(isAmbiguousSend('send it'), false);
+    assert.equal(isAmbiguousSend('bhejo'), false);
+    assert.equal(isAmbiguousSend('pampu'), false);
+  });
+});
+
+test('Extension Helper - isRefinementCommand for Formal Mode', async (t) => {
+  await t.test('identifies shortness refinement commands', () => {
+    const res1 = isRefinementCommand('Chinnaga cheyyi');
+    assert.equal(res1.isRefinement, true);
+    assert.equal(res1.type, 'short');
+
+    const res2 = isRefinementCommand('short ga cheyyi');
+    assert.equal(res2.isRefinement, true);
+    assert.equal(res2.type, 'short');
+
+    const res3 = isRefinementCommand('make it shorter');
+    assert.equal(res3.isRefinement, true);
+    assert.equal(res3.type, 'short');
+  });
+
+  await t.test('identifies politeness and tone refinement commands', () => {
+    const res1 = isRefinementCommand('Inka polite ga');
+    assert.equal(res1.isRefinement, true);
+    assert.equal(res1.type, 'polite');
+
+    const res2 = isRefinementCommand('Manager ki soft ga');
+    assert.equal(res2.isRefinement, true);
+    assert.equal(res2.type, 'manager');
+
+    const res3 = isRefinementCommand('Teacher ki formal ga');
+    assert.equal(res3.isRefinement, true);
+    assert.equal(res3.type, 'teacher');
+  });
+
+  await t.test('identifies language shift refinement commands', () => {
+    const res1 = isRefinementCommand('English lo cheyyi');
+    assert.equal(res1.isRefinement, true);
+    assert.equal(res1.outputLang, 'en');
+
+    const res2 = isRefinementCommand('Telugu lo cheyyi');
+    assert.equal(res2.isRefinement, true);
+    assert.equal(res2.outputLang, 'te');
+  });
+
+  await t.test('returns false for ordinary spoken messages', () => {
+    assert.equal(isRefinementCommand('Sir naaku repu leave ivvandi').isRefinement, false);
+    assert.equal(isRefinementCommand('nenu repu raalenu').isRefinement, false);
+    assert.equal(isRefinementCommand('').isRefinement, false);
+  });
+});
+
+test('Extension Helper - WhatsApp Web Helpers', async (t) => {
+  await t.test('isWhatsAppWeb correctly identifies WhatsApp URLs', () => {
+    assert.equal(isWhatsAppWeb('https://web.whatsapp.com/'), true);
+    assert.equal(isWhatsAppWeb('https://web.whatsapp.com/chat/123'), true);
+    assert.equal(isWhatsAppWeb('https://google.com'), false);
+    assert.equal(isWhatsAppWeb('http://localhost:3000'), false);
+  });
+
+  await t.test('isWhatsAppChatActive checks for active chat header in DOM', () => {
+    const mockDocInactive = {
+      querySelector: (sel) => null
+    };
+    assert.equal(isWhatsAppChatActive(mockDocInactive), false);
+
+    const mockHeader = { tagName: 'HEADER' };
+    const mockMain = {
+      querySelector: (sel) => (sel === 'header' ? mockHeader : null)
+    };
+    const mockDocActive = {
+      querySelector: (sel) => (sel === '#main' ? mockMain : null)
+    };
+    assert.equal(isWhatsAppChatActive(mockDocActive), true);
+  });
+
+  await t.test('getWhatsAppComposer queries active editable footer composer', () => {
+    const mockComposer = { tagName: 'DIV', isContentEditable: true };
+    const mockDoc = {
+      querySelector: (sel) => (sel.includes('footer') ? mockComposer : null)
+    };
+    assert.equal(getWhatsAppComposer(mockDoc), mockComposer);
   });
 });

@@ -4,12 +4,14 @@
  * Handles keyboard shortcuts (Alt+Shift+V) and initializes defaults.
  */
 
-// Initialize default storage settings on install: sendCommand is default true
+// Initialize default storage settings on install: Telugu default, sendCommand default false
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.storage.local.get(['lang', 'sendCommand'], (result) => {
+  chrome.storage.local.get(['lang', 'sendCommand', 'mode', 'formalOutputLang'], (result) => {
     const defaults = {};
-    if (!result.lang) defaults.lang = 'en-IN';
-    if (typeof result.sendCommand !== 'boolean') defaults.sendCommand = true;
+    if (!result.lang) defaults.lang = 'te-IN'; // Telugu is the default language
+    if (typeof result.sendCommand !== 'boolean') defaults.sendCommand = false; // Voice-send OFF by default
+    if (!result.mode) defaults.mode = 'dictation'; // Default mode is Dictation
+    if (!result.formalOutputLang) defaults.formalOutputLang = 'en'; // Default formal output is English
 
     if (Object.keys(defaults).length > 0) {
       chrome.storage.local.set(defaults);

@@ -121,12 +121,21 @@
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       const textToSimulate = btn.getAttribute('data-text');
-      if (!textToSimulate) return;
+      if (textToSimulate === null) return;
 
       // Ensure lastActiveField has focus
       const target = lastActiveField || chatInput || testInput;
       if (target && typeof target.focus === 'function') {
         target.focus();
+      }
+
+      // Special repeat simulation handling
+      if (btn.id === 'btn-sim-repeat') {
+        document.dispatchEvent(new CustomEvent('vaakya-test-insert', { detail: { text: 'నమస్తే' } }));
+        setTimeout(() => {
+          document.dispatchEvent(new CustomEvent('vaakya-test-insert', { detail: { text: 'నమస్తే' } }));
+        }, 50);
+        return;
       }
 
       // 1. Dispatch CustomEvent for Vaakya Extension content script
