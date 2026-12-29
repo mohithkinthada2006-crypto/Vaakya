@@ -1,0 +1,46 @@
+[
+  {
+    "id": "TE-001",
+    "audio_path": "audio/te_001.wav",
+    "language": "te-IN",
+    "transcript": "ఎలా ఉన్నావ్?",
+    "speaker_id": "SPK-TE-101",
+    "gender": "male",
+    "recording_conditions": "indoor_mobile",
+    "source": "Vaakya-Benchmark",
+    "license": "CC-BY-4.0"
+  },
+  {
+    "id": "TE-002",
+    "audio_path": "audio/te_002.wav",
+    "language": "te-IN",
+    "transcript": "నేను బాగున్నాను.",
+    "speaker_id": "SPK-TE-102",
+    "gender": "female",
+    "recording_conditions": "indoor_mobile",
+    "source": "Vaakya-Benchmark",
+    "license": "CC-BY-4.0"
+  },
+  {
+    "id": "TE-003",
+    "audio_path": "audio/te_003.wav",
+    "language": "te-IN",
+    "transcript": "నాకు తెలుగు మాట్లాడటం ఇష్టం.",
+    "speaker_id": "SPK-TE-103",
+    "gender": "male",
+    "recording_conditions": "indoor_mobile",
+    "source": "Vaakya-Benchmark",
+    "license": "CC-BY-4.0"
+  },
+  {
+    "id": "TE-004",
+    "audio_path": "audio/te_004.wav",
+    "language": "te-IN",
+    "transcript": "నేను ఈరోజు కాలేజీకి వెళ్తున్నాను.",
+    "speaker_id": "SPK-TE-104",
+    "gender": "female",
+    "recording_conditions": "indoor_mobile",
+    "source": "Vaakya-Benchmark",
+    "license": "CC-BY-4.0"
+  }
+]

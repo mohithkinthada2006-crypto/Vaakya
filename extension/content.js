@@ -22,6 +22,7 @@
     i18n,
     normalizeLang,
     isSendCommand,
+    isAmbiguousSend,
     splitTrailingSend,
     isRefinementCommand,
     extractFinalTranscripts,
@@ -31,18 +32,29 @@
     insertText,
     isWhatsAppWeb,
     isWhatsAppChatActive,
-    getWhatsAppComposer
+    getWhatsAppComposer,
+    getWhatsAppChatName,
+    TranscriptManager
   } = Helpers;
 
   // --- Tab State ---
   let enabled = false;
   let listening = false;
+  let userWantsRecording = false; // Microphone is only ON when user clicks Start or FAB
   let lastTarget = null;
   let currentLang = 'te-IN'; // Default: Telugu
   let currentMode = 'dictation'; // 'dictation' | 'formal'
   let formalOutputLang = 'en'; // 'en' (Formal English), 'te' (Formal Telugu), 'same' (Keep as Spoken)
   let sendCommandEnabled = false; // Voice-send is OFF by default
   let isMinimized = false;
+
+  // Transcript Manager instance (deduplication & separate interim/final buffers)
+  const transcriptMgr = TranscriptManager ? new TranscriptManager() : {
+    reset() {},
+    onSessionStart() {},
+    processResults() { return { newFinals: [], interim: '', fullFinal: '' }; },
+    getFullText() { return ''; }
+  };
 
   // Conversation & Refinement State for Formal Message Mode
   const conversationState = {
@@ -218,6 +230,8 @@
   let formalTextarea = null;
   let formalControlsRow = null;
   let outputLangSelect = null;
+  let confirmModal = null;
+  let pendingSendText = '';
 
   function createFloatingUI() {
     try {
@@ -339,6 +353,140 @@
           padding: 4px 8px;
           cursor: pointer;
           outline: none;
+        }
+
+        /* Recording Control Bar (Explicit Mic Status & Action) */
+        .rec-control-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          background: #f0fdf4;
+          border: 1px solid #bbf7d0;
+          border-radius: 10px;
+          padding: 8px 12px;
+          gap: 10px;
+        }
+        .rec-status-indicator {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 13px;
+          font-weight: 800;
+          color: #166534;
+        }
+        .rec-status-indicator.recording {
+          color: #dc2626;
+        }
+        .btn-rec-toggle {
+          background: #16a34a;
+          color: #ffffff;
+          border: none;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 800;
+          padding: 6px 14px;
+          cursor: pointer;
+          transition: background 0.15s ease;
+          outline: none;
+        }
+        .btn-rec-toggle:hover {
+          background: #15803d;
+        }
+        .btn-rec-toggle.recording {
+          background: #dc2626;
+        }
+        .btn-rec-toggle.recording:hover {
+          background: #b91c1c;
+        }
+
+        /* Send Confirmation Modal Overlay */
+        .confirm-modal-overlay {
+          position: absolute;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.5);
+          border-radius: 16px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 100;
+          padding: 16px;
+          box-sizing: border-box;
+        }
+        .confirm-modal-card {
+          background: #ffffff;
+          border: 2px solid #16a34a;
+          border-radius: 12px;
+          padding: 14px;
+          width: 100%;
+          box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .confirm-modal-title {
+          font-size: 14px;
+          font-weight: 800;
+          color: #15803d;
+          border-bottom: 1px solid #dcfce7;
+          padding-bottom: 6px;
+        }
+        .confirm-modal-field {
+          font-size: 13px;
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+        .confirm-modal-label {
+          font-size: 11px;
+          font-weight: 800;
+          color: #4b5563;
+          text-transform: uppercase;
+        }
+        .confirm-modal-chat {
+          font-weight: 800;
+          color: #111827;
+        }
+        .confirm-modal-msg {
+          background: #f9fafb;
+          border: 1px solid #e5e7eb;
+          border-radius: 6px;
+          padding: 6px 8px;
+          font-size: 13px;
+          color: #1f2937;
+          max-height: 80px;
+          overflow-y: auto;
+          line-height: 1.4;
+        }
+        .confirm-modal-actions {
+          display: flex;
+          gap: 8px;
+          justify-content: flex-end;
+        }
+        .btn-modal-cancel {
+          background: #f3f4f6;
+          border: 1px solid #d1d5db;
+          color: #374151;
+          border-radius: 6px;
+          padding: 6px 12px;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+        .btn-modal-cancel:hover {
+          background: #e5e7eb;
+        }
+        .btn-modal-confirm {
+          background: #16a34a;
+          border: none;
+          color: #ffffff;
+          border-radius: 6px;
+          padding: 6px 14px;
+          font-size: 12px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .btn-modal-confirm:hover {
+          background: #15803d;
         }
 
         /* Status and Live Indicator */
@@ -552,6 +700,17 @@
       controls.appendChild(modeGroup);
       controls.appendChild(langSelect);
 
+      // Recording Control Bar (Explicit Mic Status & Action)
+      const recBar = document.createElement('div');
+      recBar.className = 'rec-control-bar';
+      recBar.innerHTML = `
+        <div class="rec-status-indicator" id="rec-status-indicator">
+          <span class="rec-dot" id="rec-dot">⚪</span>
+          <span class="rec-label" id="rec-label">మైక్: ఆఫ్ (Mic: OFF)</span>
+        </div>
+        <button type="button" class="btn-rec-toggle" id="btn-rec-toggle">▶ రికార్డింగ్ ప్రారంభించు (Start)</button>
+      `;
+
       // Status Strip
       statusBadge = document.createElement('div');
       statusBadge.className = 'status-strip';
@@ -560,7 +719,12 @@
 
       // Spoken Transcript Section
       const transcriptSection = document.createElement('div');
-      transcriptSection.innerHTML = `<div class="box-title">మాటలు (Spoken Speech)</div>`;
+      transcriptSection.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <div class="box-title" style="margin:0;">మాటలు (Spoken Speech)</div>
+          <button type="button" class="btn-icon-sm" style="font-size:11px; padding:2px 8px;" id="btn-clear-transcript" title="Clear Text">🗑️ క్లియర్</button>
+        </div>
+      `;
       transcriptBox = document.createElement('div');
       transcriptBox.className = 'transcript-text';
       transcriptBox.textContent = getI18nText('idle');
@@ -590,6 +754,7 @@
       const actionsRow = document.createElement('div');
       actionsRow.className = 'action-buttons-row';
       actionsRow.innerHTML = `
+        <button type="button" class="btn-action secondary" id="btn-clear-formal">🗑️ Clear</button>
         <button type="button" class="btn-action secondary" id="btn-copy">📋 కాపీ</button>
         <button type="button" class="btn-action secondary" id="btn-retry">🔄 Retry</button>
         <button type="button" class="btn-action primary" id="btn-send">📤 Send</button>
@@ -604,16 +769,40 @@
       footerRow.className = 'controls-row';
       voiceSendPill = document.createElement('span');
       voiceSendPill.className = `voice-send-pill ${sendCommandEnabled ? 'on' : ''}`;
-      voiceSendPill.textContent = sendCommandEnabled ? '🗣️ Voice Send: ON' : '🗣️ Voice Send: OFF';
+      voiceSendPill.textContent = sendCommandEnabled ? '🗣️ Voice Send: ON' : '🗣️ Voice Send: OFF (Safe)';
       voiceSendPill.title = "Click to toggle 'send' voice command";
       footerRow.appendChild(voiceSendPill);
 
+      // Send Confirmation Modal (Inside Card)
+      confirmModal = document.createElement('div');
+      confirmModal.className = 'confirm-modal-overlay';
+      confirmModal.style.display = 'none';
+      confirmModal.innerHTML = `
+        <div class="confirm-modal-card">
+          <div class="confirm-modal-title">📤 పంపడం ధృవీకరించండి (Confirm Send)</div>
+          <div class="confirm-modal-field">
+            <span class="confirm-modal-label">లక్ష్యం (Chat):</span>
+            <span class="confirm-modal-chat" id="confirm-chat-name">Active Conversation</span>
+          </div>
+          <div class="confirm-modal-field">
+            <span class="confirm-modal-label">సందేశం (Message):</span>
+            <div class="confirm-modal-msg" id="confirm-msg-preview"></div>
+          </div>
+          <div class="confirm-modal-actions">
+            <button type="button" class="btn-modal-cancel" id="btn-confirm-cancel">❌ రద్దు (Cancel)</button>
+            <button type="button" class="btn-modal-confirm" id="btn-confirm-send">✅ పంపు (Confirm & Send)</button>
+          </div>
+        </div>
+      `;
+
       cardBox.appendChild(header);
       cardBox.appendChild(controls);
+      cardBox.appendChild(recBar);
       cardBox.appendChild(statusBadge);
       cardBox.appendChild(transcriptSection);
       cardBox.appendChild(formalBox);
       cardBox.appendChild(footerRow);
+      cardBox.appendChild(confirmModal);
 
       // --- Floating Mic FAB ---
       const micWrap = document.createElement('div');
@@ -641,13 +830,48 @@
       document.documentElement.appendChild(host);
 
       // --- Event Wiring Inside Shadow DOM ---
-      micBtn.addEventListener('click', toggleDictation);
+      micBtn.addEventListener('click', toggleRecording);
+
+      const btnRecToggle = recBar.querySelector('#btn-rec-toggle');
+      btnRecToggle.addEventListener('click', toggleRecording);
+
+      const btnClearTranscript = transcriptSection.querySelector('#btn-clear-transcript');
+      if (btnClearTranscript) {
+        btnClearTranscript.addEventListener('click', clearAll);
+      }
+
+      const btnClearFormal = actionsRow.querySelector('#btn-clear-formal');
+      if (btnClearFormal) {
+        btnClearFormal.addEventListener('click', clearAll);
+      }
 
       const btnMinimize = header.querySelector('#btn-minimize');
       btnMinimize.addEventListener('click', () => {
         isMinimized = !isMinimized;
+        if (isMinimized && (listening || userWantsRecording)) {
+          stopRecording();
+        }
         cardBox.classList.toggle('minimized', isMinimized);
         btnMinimize.textContent = isMinimized ? '□' : '—';
+      });
+
+      // Send Confirmation Modal buttons
+      const btnModalCancel = confirmModal.querySelector('#btn-confirm-cancel');
+      const btnModalConfirm = confirmModal.querySelector('#btn-confirm-send');
+
+      btnModalCancel.addEventListener('click', () => {
+        confirmModal.style.display = 'none';
+        pendingSendText = '';
+        showStatus('పంపడం రద్దు చేయబడింది (Send cancelled)', 'normal', 3000);
+      });
+
+      btnModalConfirm.addEventListener('click', () => {
+        confirmModal.style.display = 'none';
+        const msg = pendingSendText;
+        pendingSendText = '';
+        if (msg) {
+          executeSendAction();
+        }
       });
 
       // Mode toggling
@@ -806,6 +1030,32 @@
       if (formalBox) {
         formalBox.style.display = currentMode === 'formal' ? 'flex' : 'none';
       }
+
+      // Update Recording Controls Bar
+      const recIndicator = cardBox.querySelector('#rec-status-indicator');
+      const recDot = cardBox.querySelector('#rec-dot');
+      const recLabel = cardBox.querySelector('#rec-label');
+      const btnRecToggle = cardBox.querySelector('#btn-rec-toggle');
+
+      const langName = currentLang === 'te-IN' ? 'తెలుగు' : currentLang === 'hi-IN' ? 'हिन्दी' : 'English';
+
+      if (listening) {
+        if (recIndicator) recIndicator.className = 'rec-status-indicator recording';
+        if (recDot) recDot.textContent = '🔴';
+        if (recLabel) recLabel.textContent = `మైక్: రికార్డింగ్ (${langName})`;
+        if (btnRecToggle) {
+          btnRecToggle.className = 'btn-rec-toggle recording';
+          btnRecToggle.textContent = '⏹ మైక్ ఆఫ్ (Stop)';
+        }
+      } else {
+        if (recIndicator) recIndicator.className = 'rec-status-indicator';
+        if (recDot) recDot.textContent = '⚪';
+        if (recLabel) recLabel.textContent = 'మైక్: ఆఫ్ (Mic: OFF)';
+        if (btnRecToggle) {
+          btnRecToggle.className = 'btn-rec-toggle';
+          btnRecToggle.textContent = '▶ రికార్డింగ్ ప్రారంభించు (Start)';
+        }
+      }
     }
 
     if (micBtn) {
@@ -846,6 +1096,7 @@
     const rec = speechProvider.createInstance({
       onStart: function () {
         listening = true;
+        transcriptMgr.onSessionStart();
         updateUI();
         startSilenceTimer();
       },
@@ -853,22 +1104,19 @@
         stopSilenceTimer();
         startSilenceTimer();
 
-        const finals = extractFinalTranscripts ? extractFinalTranscripts(event.results, event.resultIndex) : [];
+        const { newFinals, interim, fullFinal } = transcriptMgr.processResults(event.results, event.resultIndex);
 
-        if (finals.length > 0) {
-          finals.forEach(function (transcript) {
+        if (newFinals.length > 0) {
+          newFinals.forEach(function (transcript) {
             handleFinalTranscript(transcript);
           });
-        } else {
-          // Show interim preview inside transcriptBox
-          let interim = '';
-          for (let i = event.resultIndex; i < event.results.length; ++i) {
-            if (!event.results[i].isFinal) {
-              interim += event.results[i][0].transcript;
-            }
-          }
-          if (interim && interim.trim() && transcriptBox) {
-            transcriptBox.textContent = interim.trim();
+        }
+
+        if (transcriptBox) {
+          if (interim) {
+            transcriptBox.textContent = (fullFinal ? fullFinal + ' ' : '') + interim;
+          } else if (fullFinal) {
+            transcriptBox.textContent = fullFinal;
           }
         }
       },
@@ -876,6 +1124,7 @@
         stopSilenceTimer();
 
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          userWantsRecording = false;
           enabled = false;
           listening = false;
           showStatus(getI18nText('micBlocked'), 'error', 8000);
@@ -884,6 +1133,7 @@
         }
 
         if (event.error === 'audio-capture') {
+          userWantsRecording = false;
           enabled = false;
           listening = false;
           showStatus(getI18nText('noMic'), 'error', 6000);
@@ -911,16 +1161,17 @@
         stopSilenceTimer();
         updateUI();
 
-        if (enabled) {
+        // Only restart if the user intentionally activated recording, widget is enabled, and tab is not hidden
+        if (userWantsRecording && enabled && !document.hidden) {
           if (restartLimiter && !restartLimiter.canRestart()) {
-            enabled = false;
+            userWantsRecording = false;
             showStatus(getI18nText('rateLimitStopped'), 'error', 6000);
             updateUI();
             return;
           }
 
           setTimeout(function () {
-            if (enabled && !listening) {
+            if (userWantsRecording && enabled && !listening && !document.hidden) {
               startRecognition();
             }
           }, 300);
@@ -947,7 +1198,7 @@
       try {
         speechProvider.abort();
         setTimeout(() => {
-          if (enabled) {
+          if (userWantsRecording && enabled && !document.hidden) {
             const fresh = initRecognition();
             if (fresh) speechProvider.start(currentLang);
           }
@@ -963,20 +1214,100 @@
     updateUI();
   }
 
+  function startRecording() {
+    userWantsRecording = true;
+    transcriptMgr.reset();
+    startRecognition();
+  }
+
+  function stopRecording() {
+    userWantsRecording = false;
+    stopRecognition();
+  }
+
+  function toggleRecording() {
+    if (listening || userWantsRecording) {
+      stopRecording();
+    } else {
+      startRecording();
+    }
+  }
+
   function restartRecognitionWithNewLang() {
     stopSilenceTimer();
     speechProvider.abort();
     listening = false;
     updateUI();
 
-    if (enabled) {
+    if (userWantsRecording && enabled && !document.hidden) {
       setTimeout(function () {
-        if (enabled && !listening) {
+        if (userWantsRecording && enabled && !listening && !document.hidden) {
           startRecognition();
         }
       }, 300);
     }
   }
+
+  function clearAll() {
+    transcriptMgr.reset();
+    if (transcriptBox) transcriptBox.textContent = getI18nText('idle');
+    if (formalTextarea) formalTextarea.value = '';
+    conversationState.originalTranscript = '';
+    conversationState.generatedMessage = '';
+
+    if (lastTarget && isEditable && isEditable(lastTarget)) {
+      try {
+        if (lastTarget.value !== undefined) {
+          lastTarget.value = '';
+          lastTarget.dispatchEvent(new Event('input', { bubbles: true }));
+        } else {
+          lastTarget.textContent = '';
+          lastTarget.dispatchEvent(new InputEvent('input', { bubbles: true }));
+        }
+      } catch (e) {}
+    }
+    showStatus('క్లియర్ చేయబడింది (Cleared)', 'normal', 2000);
+  }
+
+  function showSendConfirmationDialog(text) {
+    if (!confirmModal) return;
+    pendingSendText = text;
+
+    const chatEl = confirmModal.querySelector('#confirm-chat-name');
+    const msgEl = confirmModal.querySelector('#confirm-msg-preview');
+
+    if (chatEl) {
+      const waName = getWhatsAppChatName ? getWhatsAppChatName(document) : null;
+      chatEl.textContent = waName || (isWhatsAppWeb(window.location.href) ? 'WhatsApp Conversation' : 'Active Input Target');
+    }
+    if (msgEl) {
+      const currentTargetVal = lastTarget ? (lastTarget.value !== undefined ? lastTarget.value : lastTarget.textContent) : '';
+      msgEl.textContent = text || currentTargetVal || '(Message ready to send)';
+    }
+
+    confirmModal.style.display = 'flex';
+  }
+
+  // --- Tab & Window Lifecycle Protections ---
+  // Immediately stop microphone on tab switch or page unload
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && (listening || userWantsRecording)) {
+      stopRecording();
+      showStatus('ట్యాబ్ మారింది: మైక్ ఆపబడింది (Recording stopped)', 'normal', 3000);
+    }
+  });
+
+  window.addEventListener('pagehide', function () {
+    if (listening || userWantsRecording) {
+      stopRecording();
+    }
+  });
+
+  window.addEventListener('beforeunload', function () {
+    if (listening || userWantsRecording) {
+      stopRecording();
+    }
+  });
 
   // --- Processing Pipeline ---
   /**
@@ -1034,11 +1365,9 @@
       insertIntoActiveTarget(bodyText);
     }
 
-    // Trigger send if voice command detected
-    if (shouldSend) {
-      setTimeout(function () {
-        executeSendAction();
-      }, 250);
+    // Trigger confirmation dialog only if voice-send is explicitly enabled and command detected
+    if (shouldSend && sendCommandEnabled) {
+      showSendConfirmationDialog(bodyText || text);
     }
   }
 
@@ -1300,15 +1629,21 @@
     if (enabled) {
       createFloatingUI();
       updateUI();
-      startRecognition();
+      // Crucial: Enabling the extension displays the widget in idle state,
+      // but does NOT activate speech recognition or microphone.
     } else {
-      stopRecognition();
+      stopRecording();
       updateUI();
     }
   }
 
   function toggleDictation() {
-    setEnabled(!enabled);
+    if (!enabled) {
+      setEnabled(true);
+      startRecording();
+    } else {
+      toggleRecording();
+    }
   }
 
   // --- Runtime Message Listener for Popup and Commands ---
@@ -1322,6 +1657,7 @@
             sendResponse({
               enabled,
               listening,
+              userWantsRecording,
               lang: currentLang,
               mode: currentMode,
               formalOutputLang,
@@ -1333,6 +1669,24 @@
 
           if (message.type === 'SET_ENABLED') {
             setEnabled(Boolean(message.value));
+            sendResponse({ enabled, listening });
+            return false;
+          }
+
+          if (message.type === 'START_RECORDING') {
+            startRecording();
+            sendResponse({ enabled, listening });
+            return false;
+          }
+
+          if (message.type === 'STOP_RECORDING') {
+            stopRecording();
+            sendResponse({ enabled, listening });
+            return false;
+          }
+
+          if (message.type === 'TOGGLE_RECORDING') {
+            toggleRecording();
             sendResponse({ enabled, listening });
             return false;
           }

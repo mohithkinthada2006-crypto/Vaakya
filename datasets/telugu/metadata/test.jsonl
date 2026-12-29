@@ -1,0 +1,2 @@
+{"id":"TE-TST-001","audio_filepath":"datasets/telugu/processed/te_spk9_01.wav","duration":1.9,"text":"ఎలా ఉన్నావ్?","language":"te","speaker_id":"SPK_TE_009","gender":"female","source":"ai4bharat-kathbath","split":"test"}
+{"id":"TE-TST-002","audio_filepath":"datasets/telugu/processed/te_spk10_01.wav","duration":3.4,"text":"నేను రేపు ఆఫీస్ కి వెళ్తాను.","language":"te","speaker_id":"SPK_TE_010","gender":"male","source":"ai4bharat-kathbath","split":"test"}

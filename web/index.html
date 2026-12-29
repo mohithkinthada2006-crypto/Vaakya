@@ -3,184 +3,424 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vaakya - Everyday Access for All</title>
+  <title>Vaakya — Your voice. Your words. Your way.</title>
+  <meta name="description" content="Speak naturally in Telugu, Hindi, or English. Vaakya turns your voice into clear, editable text and polished messages.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <div class="app-container">
-    <!-- Header -->
-    <header class="app-header">
-      <div class="header-top">
-        <div class="brand">
-          <span class="brand-logo" aria-hidden="true">🎙️</span>
-          <div>
-            <h1 id="app-title">Vaakya</h1>
-            <p class="tagline" id="app-tagline">Everyday access for all</p>
+<body class="voice-canvas-theme">
+  <div class="canvas-app">
+
+    <!-- TOP HEADER -->
+    <header class="canvas-header" role="banner">
+      <div class="header-inner">
+        <!-- Brand Identity -->
+        <div class="brand-group">
+          <div class="brand-glyph" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="2" width="20" height="20" rx="10" fill="currentColor" fill-opacity="0.12" />
+              <path d="M12 6V18M8 9V15M16 9V15M5 11V13M19 11V13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title-row">
+              <span class="brand-name">Vaakya</span>
+              <span class="brand-native">వాక్య</span>
+            </div>
+            <p class="brand-tagline">Your voice. Your words. Your way.</p>
           </div>
         </div>
-        <div class="header-controls">
-          <label for="lang-select" class="sr-only">Language</label>
-          <select id="lang-select" class="lang-dropdown" aria-label="Select Language">
-            <option value="te-IN">తెలుగు (Telugu)</option>
-            <option value="hi-IN">हिन्दी (Hindi)</option>
-            <option value="en-IN" selected>English (India)</option>
-          </select>
-          <a href="/extension.html" class="btn-header-icon" title="Chrome Extension" aria-label="Chrome Extension" style="text-decoration: none;">
-            🧩 <span class="hide-mobile">Extension</span>
+
+        <!-- Header Controls & Language Intelligence -->
+        <div class="header-actions">
+          <!-- Language Intelligence Pill -->
+          <div class="language-intelligence-control" id="lang-intel-pill" title="Language Intelligence">
+            <span class="intel-sparkle" aria-hidden="true">✨</span>
+            <label for="lang-select" class="sr-only">Active Language</label>
+            <select id="lang-select" class="lang-intel-select" aria-label="Select Spoken Language">
+              <option value="te-IN" selected>తెలుగు (Telugu)</option>
+              <option value="hi-IN">हिन्दी (Hindi)</option>
+              <option value="en-IN">English (India)</option>
+            </select>
+            <span class="detected-badge" id="detected-lang-badge">te-IN</span>
+          </div>
+
+          <!-- Chrome Extension Link -->
+          <a href="/extension.html" class="nav-btn" title="Chrome Extension Test Arena" aria-label="Chrome Extension">
+            <span aria-hidden="true">🧩</span>
+            <span class="hide-mobile">Extension</span>
           </a>
-          <button id="btn-toggle-history" class="btn-header-icon" title="View search history" aria-label="Search History">
-            📜 <span class="hide-mobile" id="lbl-history-btn">History</span>
+
+          <!-- History Drawer Toggle -->
+          <button id="btn-toggle-history" class="nav-btn" title="Saved messages history" aria-label="Open History">
+            <span aria-hidden="true">📜</span>
+            <span class="hide-mobile">History</span>
+            <span id="history-count-badge" class="history-badge hidden">0</span>
+          </button>
+
+          <!-- Settings Modal Toggle -->
+          <button id="btn-open-settings" class="nav-btn nav-btn-icon" title="Settings & Privacy" aria-label="Settings">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
           </button>
         </div>
-      </div>
-      <!-- AI Mode Status Banner -->
-      <div id="ai-mode-badge" class="ai-mode-banner">
-        Checking mode...
       </div>
     </header>
 
-    <!-- Main Content Area -->
-    <main class="main-content">
+    <!-- MAIN HERO & WORKSPACE -->
+    <main class="canvas-main" role="main">
 
-      <!-- Browser speech support alert banner -->
-      <div id="speech-support-alert" class="alert-box alert-warning hidden" role="alert">
+      <!-- Hero Introduction -->
+      <section class="canvas-hero">
+        <h1 class="hero-headline">Your words, without the typing.</h1>
+        <p class="hero-subtext">Just speak naturally in Telugu, Hindi, or English. Vaakya captures your voice and puts it into clear, editable text.</p>
+      </section>
+
+      <!-- Speech Support Warning Banner (if unsupported browser) -->
+      <div id="speech-support-alert" class="canvas-alert alert-warning hidden" role="alert">
         <span class="alert-icon">⚠️</span>
-        <span id="speech-support-msg">Voice input needs Google Chrome or Edge. You can type below instead.</span>
+        <span id="speech-support-msg">Voice recognition needs Google Chrome or Edge. You can still type directly in the canvas below.</span>
       </div>
 
-      <!-- Live Speech Notification Banner -->
-      <div id="speech-status-banner" class="status-banner hidden" role="status" aria-live="polite">
-        <span id="speech-status-icon">🔊</span>
-        <span id="speech-status-text">Speaking...</span>
-        <button id="btn-stop-tts" class="btn-action-small">⏹ Stop speaking</button>
+      <!-- Live Speech Synthesis Audio Banner -->
+      <div id="speech-status-banner" class="canvas-alert alert-info hidden" role="status" aria-live="polite">
+        <span class="alert-icon">🔊</span>
+        <span id="speech-status-text">Speaking aloud...</span>
+        <button id="btn-stop-tts" class="btn-pill-small">⏹ Stop</button>
       </div>
 
-      <!-- SECTION 1: INPUT & RECORDING -->
-      <section id="section-input" class="card card-input">
-        <h2 id="lbl-input-header" class="section-title">Speak or Type in Your Language</h2>
-        <p id="lbl-input-desc" class="section-desc">Describe yourself (e.g. age, work, income, location).</p>
+      <!-- ============================================== -->
+      <!-- THE VOICE CANVAS (Central Interactive Surface) -->
+      <!-- ============================================== -->
+      <section class="voice-canvas-container" aria-label="Voice Composition Canvas">
 
-        <!-- Mic Button Area -->
-        <div class="mic-container">
-          <button id="btn-mic" class="mic-button idle" aria-label="Tap to speak">
-            <span class="mic-icon" aria-hidden="true">🎙️</span>
-            <span id="mic-status-label" class="mic-label">Tap to speak</span>
+        <!-- Canvas Header Bar: Output Script Toggle & Status -->
+        <div class="canvas-toolbar-top">
+          <div class="canvas-status-indicator" id="canvas-status-indicator">
+            <span class="status-dot status-idle"></span>
+            <span class="status-label" id="canvas-status-label">Ready to listen</span>
+          </div>
+
+          <!-- Dual Script Toggle (Native Script vs Roman Transliteration) -->
+          <div class="script-switcher" role="radiogroup" aria-label="Output Style">
+            <button type="button" id="btn-script-native" class="script-btn active" role="radio" aria-checked="true">
+              తెలుగు / हिन्दी <span class="script-sub">Native</span>
+            </button>
+            <button type="button" id="btn-script-roman" class="script-btn" role="radio" aria-checked="false">
+              English Script <span class="script-sub">Roman</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Central Microphone Interactive Hub -->
+        <div class="mic-hub" id="mic-hub">
+          <!-- Live Audio Waveform Canvas (responds to microphone decibels) -->
+          <div class="waveform-container" id="waveform-container">
+            <canvas id="waveform-canvas" width="340" height="72" aria-hidden="true"></canvas>
+            <div class="recording-timer hidden" id="recording-timer">00:00</div>
+          </div>
+
+          <!-- Main Ergonomic Microphone Button -->
+          <button id="btn-mic" class="voice-mic-button idle" aria-label="Tap to speak" type="button">
+            <div class="mic-inner-ring">
+              <svg class="mic-svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+            </div>
+            <div class="pulse-aura" aria-hidden="true"></div>
+          </button>
+
+          <p class="mic-prompt" id="mic-status-label">Tap to speak</p>
+
+          <!-- Active Stop Control (visible while recording) -->
+          <div class="recording-stop-control hidden" id="recording-stop-control">
+            <button type="button" id="btn-stop-recording" class="btn-stop-pill">
+              <span class="stop-icon" aria-hidden="true">⏹</span> Stop Recording
+            </button>
+          </div>
+        </div>
+
+        <!-- Composition & Transcript Area -->
+        <div class="composition-area">
+          <label for="txt-input" class="sr-only">Recognized Speech or Typed Message</label>
+          <textarea
+            id="txt-input"
+            class="canvas-textarea"
+            placeholder="Your spoken words will appear here. Or start typing..."
+            rows="4"
+            aria-label="Message composition canvas"></textarea>
+
+          <!-- Live Streaming Interim Ghost Text -->
+          <div id="live-transcript" class="interim-stream empty" aria-live="polite"></div>
+
+          <!-- Composition Footer Toolbar -->
+          <div class="canvas-toolbar-bottom">
+            <div class="word-stats">
+              <span id="stat-words">0 words</span>
+              <span class="stat-divider">•</span>
+              <span id="stat-chars">0 characters</span>
+            </div>
+
+            <div class="canvas-actions">
+              <!-- Clear Canvas -->
+              <button type="button" id="btn-clear-canvas" class="btn-action btn-action-subtle" title="Clear text">
+                ✕ <span class="hide-mobile">Clear</span>
+              </button>
+
+              <!-- Retry / Re-record -->
+              <button type="button" id="btn-retry-record" class="btn-action btn-action-subtle" title="Record again">
+                🔄 <span class="hide-mobile">Retry</span>
+              </button>
+
+              <!-- Copy to Clipboard -->
+              <button type="button" id="btn-copy-canvas" class="btn-action btn-action-secondary" title="Copy to clipboard">
+                📋 <span id="lbl-copy-btn">Copy</span>
+              </button>
+
+              <!-- Share via WhatsApp / ShareSheet -->
+              <button type="button" id="btn-share-canvas" class="btn-action btn-action-primary" title="Share message">
+                🚀 <span>Share</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Inspiration Samples -->
+        <div class="sample-inspiration-strip">
+          <span class="sample-label">Try speaking:</span>
+          <div id="sample-buttons" class="sample-pills-row">
+            <!-- Populated dynamically based on language -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ============================================== -->
+      <!-- OPTIONAL FORMAL MESSAGE ASSISTANT CARD       -->
+      <!-- ============================================== -->
+      <section class="assistant-card" id="assistant-section" aria-label="Formal Message Assistant">
+        <div class="assistant-header" id="assistant-toggle-header">
+          <div class="assistant-title-group">
+            <span class="assistant-badge" aria-hidden="true">✨ AI</span>
+            <div>
+              <h2 class="assistant-title">Polished Formal Message Assistant</h2>
+              <p class="assistant-subtitle">Need a more polite, respectful, or professional tone? Let Vaakya refine it.</p>
+            </div>
+          </div>
+          <button type="button" id="btn-toggle-assistant" class="btn-toggle-expand" aria-expanded="false" aria-controls="assistant-content">
+            <span id="assistant-toggle-label">Refine Message</span>
+            <span class="chevron" aria-hidden="true">▼</span>
           </button>
         </div>
 
-        <!-- Live transcript box -->
-        <div id="transcript-container" class="transcript-box">
-          <label for="txt-input" class="sr-only">Transcript or typed description</label>
-          <div id="live-transcript" class="live-transcript empty" aria-live="polite">Live transcript will appear here...</div>
-        </div>
-
-        <!-- Always-available Type Instead fallback -->
-        <div class="type-fallback-container">
-          <label for="txt-input" id="lbl-type-instead" class="input-label">Type instead:</label>
-          <div class="input-action-row">
-            <input type="text" id="txt-input" class="text-input" placeholder="e.g. I am a farmer, 62 years old, monthly income 8000" maxlength="1000">
-            <button id="btn-submit-text" class="btn-primary">Submit</button>
+        <div class="assistant-content hidden" id="assistant-content">
+          <!-- Tone Selector Tabs -->
+          <div class="tone-tabs-row" role="tablist" aria-label="Select Desired Tone">
+            <button type="button" class="tone-tab active" data-tone="polite" role="tab" aria-selected="true">
+              🌸 Polite <span class="tone-native">మర్యాదగా</span>
+            </button>
+            <button type="button" class="tone-tab" data-tone="professional" role="tab" aria-selected="false">
+              👔 Professional <span class="tone-native">వృత్తిపరంగా</span>
+            </button>
+            <button type="button" class="tone-tab" data-tone="friendly" data-instruction="Make it warm, pleasant, and friendly." role="tab" aria-selected="false">
+              ☀️ Friendly <span class="tone-native">స్నేహపూర్వకంగా</span>
+            </button>
+            <button type="button" class="tone-tab" data-tone="short" data-instruction="Make the message brief and concise." role="tab" aria-selected="false">
+              ⚡ Concise <span class="tone-native">చిన్నగా చేయి</span>
+            </button>
           </div>
-        </div>
 
-        <!-- Sample Phrases -->
-        <div class="sample-phrases-area">
-          <p id="lbl-sample-title" class="sample-title">Try these sample phrases:</p>
-          <div id="sample-buttons" class="sample-buttons-list">
-            <!-- Dynamically populated per language -->
+          <!-- Rewrite Output Box -->
+          <div class="assistant-output-container">
+            <label for="formal-result-text" class="sr-only">Polished message</label>
+            <textarea
+              id="formal-result-text"
+              class="assistant-textarea"
+              placeholder="Your refined polite message will appear here..."
+              rows="3"></textarea>
+
+            <div class="assistant-actions-row">
+              <span class="ai-status-note" id="ai-status-note">⚡ AI rewriting ready</span>
+
+              <div class="assistant-btn-group">
+                <button type="button" id="btn-apply-formal" class="btn-action btn-action-primary" title="Replace canvas text with polished version">
+                  ✓ Apply to Canvas
+                </button>
+                <button type="button" id="btn-copy-formal" class="btn-action btn-action-secondary" title="Copy polished message">
+                  📋 Copy Polished
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- SECTION 2: UNDERSTOOD & CONFIRMATION -->
-      <section id="section-confirm" class="card card-confirm hidden">
-        <h2 id="lbl-understood-header" class="section-title">I understood:</h2>
-        <div id="profile-summary-box" class="profile-card">
-          <!-- Populated by JavaScript -->
+      <!-- ============================================== -->
+      <!-- CITIZEN ASSISTANCE & SCHEMES DISCOVERY (OPTIONAL) -->
+      <!-- ============================================== -->
+      <section class="schemes-integration-card" id="schemes-section">
+        <div class="schemes-header">
+          <div class="schemes-title-group">
+            <span class="schemes-icon" aria-hidden="true">🏛️</span>
+            <div>
+              <h2 class="schemes-title">Government Welfare Scheme Finder</h2>
+              <p class="schemes-desc">Spoke about age, occupation, or monthly income? Explore government schemes matching your profile.</p>
+            </div>
+          </div>
+          <button type="button" id="btn-submit-text" class="btn-schemes-explore">
+            Explore Matching Schemes ↗
+          </button>
         </div>
 
-        <!-- Missing required fields prompt -->
-        <div id="missing-fields-box" class="missing-box hidden">
-          <p id="missing-fields-title" class="missing-title">A few details are missing for best match:</p>
-          <div id="missing-fields-inputs" class="missing-inputs-grid">
-            <!-- Dynamically rendered if age or occupation missing -->
+        <!-- SECTION 2: UNDERSTOOD & CONFIRMATION -->
+        <div id="section-confirm" class="confirm-drawer hidden">
+          <h3 id="lbl-understood-header" class="sub-section-title">Understood Profile Details:</h3>
+          <div id="profile-summary-box" class="profile-card">
+            <!-- Populated by JavaScript -->
+          </div>
+
+          <div id="missing-fields-box" class="missing-box hidden">
+            <p id="missing-fields-title" class="missing-title">A few details are missing for best match:</p>
+            <div id="missing-fields-inputs" class="missing-inputs-grid"></div>
+          </div>
+
+          <div class="confirmation-actions">
+            <p id="lbl-confirm-prompt" class="confirm-prompt">Is this correct?</p>
+            <div class="btn-group-responsive">
+              <button id="btn-confirm-yes" class="btn-action btn-action-primary">
+                ✓ <span id="lbl-btn-confirm">Confirm & View Schemes</span>
+              </button>
+              <button id="btn-confirm-edit" class="btn-action btn-action-secondary">
+                ✏️ <span id="lbl-btn-edit">Edit Details</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- Confirmation Prompt -->
-        <div class="confirmation-actions">
-          <p id="lbl-confirm-prompt" class="confirm-prompt">Is this correct? Say "Yes" or click Confirm.</p>
-          <div class="btn-group-responsive">
-            <button id="btn-confirm-yes" class="btn-primary btn-large">
-              ✓ <span id="lbl-btn-confirm">Confirm & View Schemes</span>
-            </button>
-            <button id="btn-confirm-edit" class="btn-secondary btn-large">
-              ✏️ <span id="lbl-btn-edit">Edit / Re-speak</span>
-            </button>
+        <!-- SECTION 3: SCHEME RESULTS -->
+        <div id="section-results" class="results-drawer hidden">
+          <div class="results-header">
+            <div>
+              <h3 id="lbl-results-title" class="sub-section-title">Eligible Government Schemes</h3>
+              <p id="lbl-results-subtitle" class="results-subtitle">Based on your confirmed details.</p>
+            </div>
+            <div class="results-audio-controls">
+              <button id="btn-replay-tts" class="btn-action btn-action-subtle" title="Read results aloud">
+                🔊 <span id="lbl-replay">Replay Voice</span>
+              </button>
+              <button id="btn-new-search" class="btn-action btn-action-subtle">
+                🔄 <span id="lbl-new-search">New Search</span>
+              </button>
+            </div>
           </div>
-        </div>
-      </section>
-
-      <!-- SECTION 3: SCHEME RESULTS -->
-      <section id="section-results" class="card card-results hidden">
-        <div class="results-header">
-          <div>
-            <h2 id="lbl-results-title" class="section-title">Eligible Government Schemes</h2>
-            <p id="lbl-results-subtitle" class="section-desc">Based on your confirmed details.</p>
-          </div>
-          <div class="results-audio-controls">
-            <button id="btn-replay-tts" class="btn-audio" title="Read results aloud">
-              🔊 <span id="lbl-replay">Replay Voice</span>
-            </button>
-            <button id="btn-new-search" class="btn-secondary">
-              🔄 <span id="lbl-new-search">New Search</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Loading spinner -->
-        <div id="results-loader" class="loader-box hidden">
-          <div class="spinner"></div>
-          <p id="lbl-matching">Finding matching schemes...</p>
-        </div>
-
-        <!-- Schemes List Container -->
-        <div id="schemes-list" class="schemes-grid">
-          <!-- Rendered dynamically -->
-        </div>
-
-        <!-- Empty state when no schemes match -->
-        <div id="empty-schemes" class="empty-state-box hidden">
-          <span class="empty-icon">ℹ️</span>
-          <h3 id="lbl-empty-title">No direct schemes found</h3>
-          <p id="lbl-empty-desc">We could not match specific schemes with these criteria. Please visit your nearest CSC or Mee Seva center for state and district level schemes.</p>
-          <button id="btn-empty-retry" class="btn-primary">Try with different details</button>
-        </div>
-      </section>
-
-      <!-- SECTION 4: HISTORY PANEL (DRAWER / MODAL) -->
-      <section id="section-history" class="history-panel hidden" aria-labelledby="lbl-history-title">
-        <div class="history-panel-header">
-          <h2 id="lbl-history-title" class="panel-title">📜 Search History</h2>
-          <button id="btn-close-history" class="btn-close" aria-label="Close History">✕</button>
-        </div>
-        <div class="history-panel-content">
-          <div id="history-items-container" class="history-list">
-            <!-- Dynamically populated -->
-          </div>
-          <div id="history-empty" class="history-empty hidden">
-            <p id="lbl-no-history">No past searches saved yet.</p>
+          <div id="results-loader" class="loader hidden">Searching...</div>
+          <div id="schemes-list" class="schemes-grid"></div>
+          <div id="empty-schemes" class="empty-state hidden">
+            <p id="lbl-empty-title" class="empty-title">No direct schemes found</p>
+            <p id="lbl-empty-desc" class="empty-desc">Please visit your nearest Mee Seva / CSC center.</p>
+            <button id="btn-empty-retry" class="btn-action btn-action-secondary">Try Again</button>
           </div>
         </div>
       </section>
 
     </main>
 
-    <!-- Footer -->
-    <footer class="app-footer">
-      <p id="lbl-footer-text">Vaakya • Everyday Access for All • Central & Andhra Pradesh Schemes</p>
-      <p class="disclaimer-note" id="lbl-footer-disclaimer">Always verify eligibility at your nearest Mee Seva / CSC / Government office.</p>
+    <!-- ============================================== -->
+    <!-- SLIDE-OVER HISTORY DRAWER                     -->
+    <!-- ============================================== -->
+    <aside id="history-drawer" class="slide-drawer hidden" aria-label="Message History" aria-hidden="true">
+      <div class="drawer-header">
+        <div class="drawer-title-row">
+          <span class="drawer-icon" aria-hidden="true">📜</span>
+          <h2 class="drawer-title" id="lbl-history-title">Message History</h2>
+        </div>
+        <button type="button" id="btn-close-history" class="btn-close-drawer" aria-label="Close history">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="history-search-row">
+          <input type="text" id="history-search-input" class="drawer-search" placeholder="Search saved messages..." aria-label="Search messages">
+        </div>
+        <div id="history-empty" class="history-empty-state">
+          <span class="empty-glyph" aria-hidden="true">📝</span>
+          <p id="lbl-no-history" class="empty-msg">No messages saved yet.</p>
+          <span class="empty-tip">Messages you dictate or copy will appear here for easy reuse.</span>
+        </div>
+        <div id="history-items-container" class="history-cards-list"></div>
+      </div>
+    </aside>
+    <div id="drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+
+    <!-- ============================================== -->
+    <!-- SETTINGS & PRIVACY MODAL                      -->
+    <!-- ============================================== -->
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title-row">
+            <span class="modal-icon" aria-hidden="true">⚙️</span>
+            <h2 id="settings-modal-title" class="modal-title">Vaakya Settings & Privacy</h2>
+          </div>
+          <button type="button" id="btn-close-settings" class="btn-close-modal" aria-label="Close settings">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Default Output Style -->
+          <div class="setting-item">
+            <div>
+              <p class="setting-name">Default Output Script</p>
+              <p class="setting-desc">Choose whether Telugu/Hindi appears in native Indic script or Roman English transliteration by default.</p>
+            </div>
+            <select id="pref-output-style" class="setting-select">
+              <option value="native" selected>Native Script (తెలుగు / हिन्दी)</option>
+              <option value="roman">Roman Transliteration (English Script)</option>
+            </select>
+          </div>
+
+          <!-- Privacy Notice -->
+          <div class="privacy-callout">
+            <div class="callout-icon" aria-hidden="true">🔒</div>
+            <div>
+              <p class="callout-title">Zero Raw Audio Storage Guarantee</p>
+              <p class="callout-desc">Your microphone stream is processed in real time to produce text. Raw audio files are never permanently saved to disk or server storage.</p>
+            </div>
+          </div>
+
+          <!-- Data Wipe -->
+          <div class="setting-item danger-item">
+            <div>
+              <p class="setting-name text-danger">Clear Stored History</p>
+              <p class="setting-desc">Permanently erase all locally stored transcripts and message history.</p>
+            </div>
+            <button type="button" id="btn-wipe-data" class="btn-action btn-action-danger">Wipe All History</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-save-settings" class="btn-action btn-action-primary">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="canvas-toast" class="canvas-toast hidden" role="status" aria-live="polite">
+      <span class="toast-icon">✓</span>
+      <span id="toast-message">Copied to clipboard!</span>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="canvas-footer">
+      <p class="footer-brand">వాక్య • Vaakya — "Your voice. Your words. Your way."</p>
+      <p class="footer-note" id="lbl-footer-disclaimer">Privacy-first • Zero raw audio retention • Powered by Indian Language Intelligence</p>
     </footer>
+
   </div>
 
   <script src="app.js"></script>

@@ -23,6 +23,8 @@ const {
   isWhatsAppWeb,
   isWhatsAppChatActive,
   getWhatsAppComposer,
+  getWhatsAppChatName,
+  TranscriptManager,
   i18n
 } = Helpers;
 
@@ -523,5 +525,122 @@ test('Extension Helper - WhatsApp Web Helpers', async (t) => {
       querySelector: (sel) => (sel.includes('footer') ? mockComposer : null)
     };
     assert.equal(getWhatsAppComposer(mockDoc), mockComposer);
+  });
+
+  await t.test('getWhatsAppChatName extracts chat title from header', () => {
+    const mockTitleEl = {
+      getAttribute: (attr) => (attr === 'title' ? 'Family Group' : null),
+      textContent: 'Family Group'
+    };
+    const mockHeader = {
+      querySelector: (sel) => (sel.includes('chat-title') ? mockTitleEl : null)
+    };
+    const mockDoc = {
+      querySelector: (sel) => (sel.includes('#main header') ? mockHeader : null)
+    };
+    assert.equal(getWhatsAppChatName(mockDoc), 'Family Group');
+  });
+});
+
+test('Extension Helper - TranscriptManager Speech Lifecycle & Deduplication', async (t) => {
+  function createMockResult(transcript, isFinal = true) {
+    const item = [{ transcript }];
+    item.isFinal = isFinal;
+    return item;
+  }
+
+  await t.test('1. One word spoken once', () => {
+    const tm = new TranscriptManager();
+    const res = tm.processResults([createMockResult('నమస్కారం', true)], 0);
+    assert.deepEqual(res.newFinals, ['నమస్కారం']);
+    assert.equal(res.fullFinal, 'నమస్కారం');
+    assert.equal(res.interim, '');
+  });
+
+  await t.test('2. One sentence spoken once', () => {
+    const tm = new TranscriptManager();
+    const res = tm.processResults([createMockResult('Hello how are you', true)], 0);
+    assert.deepEqual(res.newFinals, ['Hello how are you']);
+    assert.equal(res.fullFinal, 'Hello how are you');
+  });
+
+  await t.test('3. Interim result followed by final result (replaced, not appended)', () => {
+    const tm = new TranscriptManager();
+    // Interim step 1
+    const res1 = tm.processResults([createMockResult('Hello', false)], 0);
+    assert.deepEqual(res1.newFinals, []);
+    assert.equal(res1.interim, 'Hello');
+    assert.equal(res1.fullFinal, '');
+
+    // Interim step 2: Replaces previous interim, does not append!
+    const res2 = tm.processResults([createMockResult('Hello how', false)], 0);
+    assert.deepEqual(res2.newFinals, []);
+    assert.equal(res2.interim, 'Hello how');
+    assert.equal(res2.fullFinal, '');
+
+    // Final result arrives
+    const res3 = tm.processResults([createMockResult('Hello how are you', true)], 0);
+    assert.deepEqual(res3.newFinals, ['Hello how are you']);
+    assert.equal(res3.interim, '');
+    assert.equal(res3.fullFinal, 'Hello how are you');
+  });
+
+  await t.test('4. Multiple sentences spoken continuously (no duplication of previous chunks)', () => {
+    const tm = new TranscriptManager();
+    // Sentence 1
+    const res1 = tm.processResults([createMockResult('Hello world.', true)], 0);
+    assert.deepEqual(res1.newFinals, ['Hello world.']);
+    assert.equal(res1.fullFinal, 'Hello world.');
+
+    // In continuous mode, Chromium results array contains [res0, res1]
+    const res2 = tm.processResults([
+      createMockResult('Hello world.', true),
+      createMockResult('How are you today?', true)
+    ], 1);
+    // Crucial: Only the NEW chunk is emitted in newFinals!
+    assert.deepEqual(res2.newFinals, ['How are you today?']);
+    assert.equal(res2.fullFinal, 'Hello world. How are you today?');
+  });
+
+  await t.test('5. Recognition restarting after silence (retains history, prevents duplicate)', () => {
+    const tm = new TranscriptManager();
+    tm.processResults([createMockResult('First sentence.', true)], 0);
+    assert.equal(tm.getFullText(), 'First sentence.');
+
+    // Silence timeout occurs, recognizer restarts session
+    tm.onSessionStart();
+
+    // New session starts at index 0
+    const resAfterSilence = tm.processResults([createMockResult('Second sentence.', true)], 0);
+    assert.deepEqual(resAfterSilence.newFinals, ['Second sentence.']);
+    assert.equal(resAfterSilence.fullFinal, 'First sentence. Second sentence.');
+  });
+
+  await t.test('6. User stopping and starting the microphone (resets state cleanly)', () => {
+    const tm = new TranscriptManager();
+    tm.processResults([createMockResult('Recording 1 text.', true)], 0);
+    assert.equal(tm.getFullText(), 'Recording 1 text.');
+
+    // User stops mic and starts brand new recording
+    tm.reset();
+    assert.equal(tm.getFullText(), '');
+
+    const resNew = tm.processResults([createMockResult('Recording 2 text.', true)], 0);
+    assert.deepEqual(resNew.newFinals, ['Recording 2 text.']);
+    assert.equal(resNew.fullFinal, 'Recording 2 text.');
+  });
+
+  await t.test('7. Duplicate browser recognition events (filters duplicates)', () => {
+    const tm = new TranscriptManager();
+    const mockResults = [createMockResult('Duplicate test.', true)];
+
+    // First event dispatch
+    const res1 = tm.processResults(mockResults, 0);
+    assert.deepEqual(res1.newFinals, ['Duplicate test.']);
+
+    // Duplicate event re-dispatch from browser
+    const res2 = tm.processResults(mockResults, 0);
+    assert.deepEqual(res2.newFinals, []);
+    assert.equal(res2.fullFinal, 'Duplicate test.');
   });
 });

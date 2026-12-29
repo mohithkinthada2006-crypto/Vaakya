@@ -56,7 +56,15 @@
       voiceSendBadgeOff: 'వాయిస్ సెండ్: ఆఫ్',
       waNoActiveChat: 'ముందుగా WhatsApp లో ఒక చాట్ తెరవండి.',
       waSendTriggered: 'Send బటన్ క్లిక్ చేయబడింది (డెలివరీ స్థితి WhatsApp పై ఆధారపడి ఉంటుంది).',
-      aiUnavailableNotice: 'AI సర్వర్ అందుబాటులో లేదు. అసలు మాటలను ప్రదర్శిస్తున్నాము.'
+      aiUnavailableNotice: 'AI సర్వర్ అందుబాటులో లేదు. అసలు మాటలను ప్రదర్శిస్తున్నాము.',
+      micStatusOn: '🔴 రికార్డింగ్ అవుతోంది... (Microphone: ON)',
+      micStatusOff: '🎤 మైక్రోఫోన్: ఆఫ్‌లో ఉంది (Microphone: OFF)',
+      btnStartRec: '▶️ మాట్లాడటం ప్రారంభించండి (Start Recording)',
+      btnStopRec: '⏹️ రికార్డింగ్ ఆపండి (Stop Recording)',
+      confirmSendTitle: '⚠️ సందేశం పంపాలా? (Confirm Send)',
+      confirmSendBtn: '✅ అవును, పంపు (Confirm & Send)',
+      cancelSendBtn: '❌ రద్దు చేయి (Cancel)',
+      destChatLabel: 'గమ్యస్థాన చాట్ (Destination):'
     },
     'hi-IN': {
       extName: 'वाक्य डिक्टेशन',
@@ -98,7 +106,15 @@
       voiceSendBadgeOff: 'वॉयस सेंड: ऑफ',
       waNoActiveChat: 'पहले WhatsApp पर कोई चैट खोलें।',
       waSendTriggered: 'Send बटन दबाया गया (डिलीवरी स्थिति अज्ञात है)।',
-      aiUnavailableNotice: 'AI सर्वर उपलब्ध नहीं है। मूल संदेश दिखाया जा रहा है।'
+      aiUnavailableNotice: 'AI सर्वर उपलब्ध नहीं है। मूल संदेश दिखाया जा रहा है।',
+      micStatusOn: '🔴 रिकॉर्डिंग जारी है... (Microphone: ON)',
+      micStatusOff: '🎤 माइक्रोफ़ोन: बंद है (Microphone: OFF)',
+      btnStartRec: '▶️ बोलना शुरू करें (Start Recording)',
+      btnStopRec: '⏹️ रिकॉर्डिंग रोकें (Stop Recording)',
+      confirmSendTitle: '⚠️ क्या यह संदेश भेजें? (Confirm Send)',
+      confirmSendBtn: '✅ हाँ, भेजें (Confirm & Send)',
+      cancelSendBtn: '❌ रद्द करें (Cancel)',
+      destChatLabel: 'प्राप्तकर्ता (Destination):'
     },
     'en-IN': {
       extName: 'Vaakya Dictation',
@@ -140,7 +156,15 @@
       voiceSendBadgeOff: 'Voice send: off',
       waNoActiveChat: 'Please select an active WhatsApp conversation first.',
       waSendTriggered: 'Send button clicked (actual delivery status depends on WhatsApp).',
-      aiUnavailableNotice: 'AI rewriting is unavailable. Showing original transcript.'
+      aiUnavailableNotice: 'AI rewriting is unavailable. Showing original transcript.',
+      micStatusOn: '🔴 Recording / Listening... (Microphone: ON)',
+      micStatusOff: '🎤 Microphone: OFF (Click Start to Speak)',
+      btnStartRec: '▶️ Start Recording',
+      btnStopRec: '⏹️ Stop Recording',
+      confirmSendTitle: '⚠️ Confirm Message Send',
+      confirmSendBtn: '✅ Confirm & Send',
+      cancelSendBtn: '❌ Cancel',
+      destChatLabel: 'Destination Chat:'
     }
   };
 
@@ -584,7 +608,7 @@
           if (typeof el.setSelectionRange === 'function') {
             el.setSelectionRange(newPos, newPos);
           }
-        } catch (e) {}
+        } catch (e) { }
 
         // Dispatch synthetic input and change events for reactive frameworks (React, Vue, Angular)
         if (typeof Event !== 'undefined') {
@@ -651,7 +675,7 @@
               return true;
             }
           }
-        } catch (pasteErr) {}
+        } catch (pasteErr) { }
 
         // 3. Fallback: direct DOM text node append
         if (doc && typeof doc.createTextNode === 'function') {
@@ -667,7 +691,7 @@
         if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
           try {
             navigator.clipboard.writeText(text);
-          } catch (e) {}
+          } catch (e) { }
         }
         return false;
       }
@@ -700,6 +724,101 @@
     );
   }
 
+  function getWhatsAppChatName(doc) {
+    if (!doc) return null;
+    const header = doc.querySelector('#main header') || doc.querySelector('header');
+    if (!header) return null;
+    const titleEl =
+      header.querySelector('[data-testid="conversation-info-header-chat-title"]') ||
+      header.querySelector('span[dir="auto"]') ||
+      header.querySelector('[title]');
+    if (titleEl) {
+      return titleEl.getAttribute('title') || (titleEl.textContent || '').trim() || 'WhatsApp Conversation';
+    }
+    return 'Active WhatsApp Conversation';
+  }
+
+  /**
+   * TranscriptManager
+   * Strictly manages separate interim and final transcript buffers.
+   * Prevents duplicate insertions by tracking finalized result indices and timestamps.
+   */
+  class TranscriptManager {
+    constructor() {
+      this.finalBuffer = [];
+      this.interimText = '';
+      this.lastFinalTimestamp = 0;
+      this.lastProcessedIndex = -1;
+    }
+
+    reset() {
+      this.finalBuffer = [];
+      this.interimText = '';
+      this.lastFinalTimestamp = 0;
+      this.lastProcessedIndex = -1;
+    }
+
+    onSessionStart() {
+      this.lastProcessedIndex = -1;
+      this.interimText = '';
+    }
+
+    processResults(results, resultIndex) {
+      if (!results) return { newFinals: [], interim: '', fullFinal: '' };
+
+      const newFinals = [];
+      let currentInterim = '';
+
+      const len = results.length || 0;
+
+      for (let i = 0; i < len; i++) {
+        const res = results[i];
+        if (!res) continue;
+
+        if (res.isFinal) {
+          if (i > this.lastProcessedIndex) {
+            this.lastProcessedIndex = i;
+            const alt = res[0];
+            if (alt && typeof alt.transcript === 'string') {
+              const trimmed = alt.transcript.trim();
+              if (trimmed.length > 0) {
+                const lastChunk = this.finalBuffer[this.finalBuffer.length - 1];
+                const now = Date.now();
+                // Deduplicate if identical chunk arrives within 1200ms
+                if (trimmed !== lastChunk || now - this.lastFinalTimestamp > 1200) {
+                  this.finalBuffer.push(trimmed);
+                  this.lastFinalTimestamp = now;
+                  newFinals.push(trimmed);
+                }
+              }
+            }
+          }
+        } else {
+          const alt = res[0];
+          if (alt && typeof alt.transcript === 'string') {
+            currentInterim += (currentInterim ? ' ' : '') + alt.transcript.trim();
+          }
+        }
+      }
+
+      this.interimText = currentInterim;
+
+      return {
+        newFinals,
+        interim: this.interimText,
+        fullFinal: this.finalBuffer.join(' ')
+      };
+    }
+
+    getFullText() {
+      const finalStr = this.finalBuffer.join(' ');
+      if (this.interimText) {
+        return finalStr ? `${finalStr} ${this.interimText}` : this.interimText;
+      }
+      return finalStr;
+    }
+  }
+
   return {
     i18n,
     normalizeLang,
@@ -716,6 +835,8 @@
     insertText,
     isWhatsAppWeb,
     isWhatsAppChatActive,
-    getWhatsAppComposer
+    getWhatsAppComposer,
+    getWhatsAppChatName,
+    TranscriptManager
   };
 });

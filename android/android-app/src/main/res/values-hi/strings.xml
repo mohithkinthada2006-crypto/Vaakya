@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">वाक्य (Vaakya)</string>
+    <string name="app_tagline">वॉयस टाइपिंग और औपचारिक संदेश</string>
+
+    <string name="mode_dictation">डिक्टेशन</string>
+    <string name="mode_formal">औपचारिक संदेश</string>
+
+    <string name="spoken_speech_title">बोली गई बातें</string>
+    <string name="formal_message_title">औपचारिक संदेश</string>
+
+    <string name="mic_idle">बोलने के लिए माइक दबाएं</string>
+    <string name="mic_recording">सुन रहा हूँ…</string>
+    <string name="mic_stop">रोकें</string>
+
+    <string name="btn_clear">साफ़ करें</string>
+    <string name="btn_copy">कॉपी</string>
+    <string name="btn_share">शेयर</string>
+    <string name="btn_retry">दूसरा रूप</string>
+
+    <string name="refine_shorter">छोटा करें</string>
+    <string name="refine_politer">और विनम्र</string>
+    <string name="refine_formal">अधिक औपचारिक</string>
+
+    <string name="copied_toast">कॉपी हो गया!</string>
+    <string name="cleared_toast">साफ़ हो गया!</string>
+    <string name="mic_permission_required">ध्वनि पहचान के लिए माइक्रोफ़ोन अनुमति आवश्यक है।</string>
+</resources>

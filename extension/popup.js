@@ -58,14 +58,14 @@
       dictationStatusBadge.textContent = 'ON';
       dictationStatusBadge.className = 'status-badge on';
       if (listening) {
-        setStatusMessage(t.listening || `వింటున్నాను... (${currentLang})`, 'success');
+        setStatusMessage(t.listening || `🔴 రికార్డింగ్ అవుతోంది... (${currentLang})`, 'success');
       } else {
-        setStatusMessage(t.idle || 'సిద్ధంగా ఉంది', 'info');
+        setStatusMessage(t.idle || 'సిద్ధంగా ఉంది — మాట్లాడటానికి పేజీలో మైక్ క్లిక్ చేయండి (Click mic to record)', 'info');
       }
     } else {
       dictationStatusBadge.textContent = 'OFF';
       dictationStatusBadge.className = 'status-badge off';
-      setStatusMessage(t.dictationOff || 'డిక్టేషన్ ఆఫ్‌లో ఉంది', 'info');
+      setStatusMessage(t.dictationOff || 'డిక్టేషన్ ఆఫ్‌లో ఉంది (Widget OFF)', 'info');
     }
   }
 

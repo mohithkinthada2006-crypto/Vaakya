@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">వాక్య (Vaakya)</string>
+    <string name="app_tagline">వాయిస్ టైపింగ్ &amp; ఫార్మల్ సందేశాలు</string>
+
+    <string name="mode_dictation">డిక్టేషన్</string>
+    <string name="mode_formal">ఫార్మల్ సందేశం</string>
+
+    <string name="spoken_speech_title">మాట్లాడిన మాటలు</string>
+    <string name="formal_message_title">ఫార్మల్ సందేశం</string>
+
+    <string name="mic_idle">మాట్లాడటానికి మైక్ నొక్కండి</string>
+    <string name="mic_recording">వింటున్నాను…</string>
+    <string name="mic_stop">ఆపు</string>
+
+    <string name="btn_clear">క్లియర్</string>
+    <string name="btn_copy">కాపీ</string>
+    <string name="btn_share">షేర్</string>
+    <string name="btn_retry">మరో రూపం</string>
+
+    <string name="refine_shorter">చిన్నగా చేయి</string>
+    <string name="refine_politer">ఇంకా మర్యాదగా</string>
+    <string name="refine_formal">మరింత ఫార్మల్</string>
+
+    <string name="copied_toast">కాపీ చేయబడింది!</string>
+    <string name="cleared_toast">క్లియర్ చేయబడింది!</string>
+    <string name="mic_permission_required">వాయిస్ రికగ్నిషన్ కోసం మైక్రోఫోన్ అనుమతి అవసరం.</string>
+</resources>

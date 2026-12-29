@@ -1,0 +1,11 @@
+id,dataset,version,language,category,audio_format,sample_rate,speaker_metadata,license,commercial_use,gated_status,official_url
+fleurs-te,google/fleurs,1.0.0,te,Read Speech (Wiki sentences),16kHz WAV,16000,Yes (speaker_id + gender),CC-BY-4.0,Permitted,Public,"https://huggingface.co/datasets/google/fleurs"
+fleurs-hi,google/fleurs,1.0.0,hi,Read Speech (Wiki sentences),16kHz WAV,16000,Yes (speaker_id + gender),CC-BY-4.0,Permitted,Public,"https://huggingface.co/datasets/google/fleurs"
+openslr-66,openslr66,1.0.0,te,Crowdsourced Multi-Speaker Read,16kHz WAV,16000,Yes (multi-speaker line_index),CC-BY-SA-4.0,Permitted,Public,"https://www.openslr.org/66/"
+openslr-104,openslr104-mucs,1.0.0,hi-en,Code-Switched Hindi-English Tutorials,16kHz WAV,16000,Yes (speaker timestamps),CC-BY-SA-4.0,Permitted,Public,"https://www.openslr.org/104/"
+kathbath-te,ai4bharat/kathbath,1.0.0,te,Crowdsourced Smartphone Audio (Karya),16kHz Parquet/M4A,16000,Yes (speaker-sentence-gender),CC-BY-4.0 / MIT,Permitted,Gated (Requires HF Token),"https://huggingface.co/datasets/ai4bharat/kathbath"
+kathbath-hi,ai4bharat/kathbath,1.0.0,hi,Crowdsourced Smartphone Audio (Karya),16kHz Parquet/M4A,16000,Yes (speaker-sentence-gender),CC-BY-4.0 / MIT,Permitted,Gated (Requires HF Token),"https://huggingface.co/datasets/ai4bharat/kathbath"
+indicvoices-te,ai4bharat/IndicVoices,1.0.0,te,Extempore + Spontaneous Conversation,16kHz FLAC/WAV,16000,Yes (demographics + district),CC-BY-4.0,Permitted,Gated (Requires HF Token),"https://huggingface.co/datasets/ai4bharat/IndicVoices"
+indicvoices-hi,ai4bharat/IndicVoices,1.0.0,hi,Extempore + Spontaneous Conversation,16kHz FLAC/WAV,16000,Yes (demographics + district),CC-BY-4.0,Permitted,Gated (Requires HF Token),"https://huggingface.co/datasets/ai4bharat/IndicVoices"
+common-voice-te,mozilla-common-voice,27.0,te,Crowdsourced Browser Read Speech,48kHz MP3,48000,Yes (client_id),CC0-1.0,Permitted,Data Collective,"https://commonvoice.mozilla.org/"
+common-voice-hi,mozilla-common-voice,27.0,hi,Crowdsourced Browser Read Speech,48kHz MP3,48000,Yes (client_id),CC0-1.0,Permitted,Data Collective,"https://commonvoice.mozilla.org/"

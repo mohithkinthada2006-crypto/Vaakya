@@ -1,0 +1,59 @@
+# Vaakya Multilingual ASR Training Configuration
+# Architecture: OpenAI Whisper-Small with LoRA (Low-Rank Adaptation)
+# Target Hardware: Windows 11, NVIDIA GeForce RTX 4050 Laptop GPU (6 GB VRAM), 16 GB RAM
+
+model:
+  base_model_name_or_path: "openai/whisper-small" # 244M parameters (or "openai/whisper-base" for 74M)
+  language: "Telugu"                              # Default Indic focus ('Telugu' / 'Hindi')
+  task: "transcribe"
+  sampling_rate: 16000
+
+lora:
+  r: 16                                          # LoRA rank
+  lora_alpha: 32                                 # LoRA scaling factor
+  target_modules: ["q_proj", "v_proj"]           # Verified Whisper attention projection layers
+  lora_dropout: 0.05
+  bias: "none"
+
+hardware_optimization:
+  # Strict GPU execution enforcement (will fail fast instead of silently using CPU)
+  require_cuda: true
+  fp16: true
+  gradient_checkpointing: true
+  # Native PyTorch AdamW: for LoRA (3.5M trainable params), optimizer states require only ~28 MB VRAM
+  # Eliminates brittle Windows bitsandbytes C++ DLL failures while keeping memory well within 6GB.
+  optim: "adamw_torch"
+  per_device_train_batch_size: 4                 # Fits in 6 GB VRAM with gradient checkpointing
+  per_device_eval_batch_size: 4
+  gradient_accumulation_steps: 4                 # Effective batch size = 4 * 4 = 16
+  dataloader_num_workers: 0                      # 0 recommended on Windows to prevent IPC fork issues
+
+training:
+  output_dir: "training/checkpoints/vaakya-whisper-lora"
+  learning_rate: 0.0001                          # 1e-4 standard for LoRA adapter fine-tuning
+  warmup_steps: 50
+  max_steps: 1000
+  logging_steps: 25
+  eval_steps: 100
+  save_steps: 100
+  save_total_limit: 3                            # Keeps 3 best checkpoints to avoid filling disk
+  metric_for_best_model: "loss"
+  greater_is_better: false
+  generation_max_length: 225
+  predict_with_generate: false                   # Disabled during training steps to save GPU memory
+
+data:
+  train_manifests:
+    - "datasets/telugu/metadata/train.jsonl"
+    - "datasets/hindi/metadata/train.jsonl"
+    - "datasets/code_mixed/metadata/train.jsonl"
+  val_manifests:
+    - "datasets/telugu/metadata/val.jsonl"
+    - "datasets/hindi/metadata/val.jsonl"
+    - "datasets/code_mixed/metadata/val.jsonl"
+  test_manifests:
+    - "datasets/telugu/metadata/test.jsonl"
+    - "datasets/hindi/metadata/test.jsonl"
+    - "datasets/code_mixed/metadata/test.jsonl"
+  max_audio_duration_sec: 30.0
+  min_audio_duration_sec: 0.5

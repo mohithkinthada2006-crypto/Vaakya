@@ -1,0 +1,32 @@
+# Vaakya Multilingual ASR Training Requirements (Windows 11 + RTX 4050 6GB)
+# Tested with Python 3.10 / 3.11 64-bit
+
+# 1. PyTorch with CUDA 12.1 support (Must install with --index-url):
+# pip install torch==2.3.1 torchaudio==2.3.1 --index-url https://download.pytorch.org/whl/cu121
+
+# 2. Core Hugging Face & Fine-Tuning Libraries
+transformers>=4.41.0,<4.46.0
+peft>=0.11.0
+accelerate>=0.30.0
+datasets>=2.19.0
+evaluate>=0.4.2
+
+# 3. Audio & Signal Processing
+soundfile>=0.12.1
+librosa>=0.10.2
+scipy>=1.11.0
+
+# 4. Evaluation & Alignment Metrics
+jiwer>=3.0.3
+
+# 5. Configuration & Platform Utilities
+pyyaml>=6.0.1
+packaging>=23.0
+tqdm>=4.66.0
+
+# NOTE ON WINDOWS OPTIMIZER:
+# In full fine-tuning, bitsandbytes is required to reduce optimizer states.
+# In LoRA fine-tuning, only ~3.5M parameters (1.4%) are trainable.
+# Standard PyTorch AdamW for 3.5M parameters consumes only ~28 MB VRAM!
+# Therefore, native 'adamw_torch' is used by default to ensure 100% stability on Windows 11
+# without crashing on missing Linux CUDA C++ DLLs.

@@ -1,0 +1,229 @@
+{
+  "project": "Vaakya Multilingual ASR",
+  "version": "1.0.0",
+  "target_languages": ["te-IN", "hi-IN", "en-IN", "te-en-mixed", "hi-en-mixed"],
+  "datasets": [
+    {
+      "id": "ai4bharat-kathbath",
+      "name": "AI4Bharat Kathbath",
+      "curator": "AI4Bharat / IIT Madras / Bhashini",
+      "primary_languages": ["te", "hi", "ta", "mr", "gu", "kn", "ml", "pa", "or", "as", "bn", "ur"],
+      "telugu_hours": 100.2,
+      "hindi_hours": 102.5,
+      "total_hours": 1684.0,
+      "audio_format": {
+        "sample_rate": 16000,
+        "bit_depth": 16,
+        "channels": 1,
+        "format": "WAV"
+      },
+      "acoustic_conditions": "Diverse real-world mobile-recorded speech collected via Karya crowdsourcing platform across rural and semi-urban India; includes background chatter, vehicle noise, and natural room reverberation.",
+      "speaker_demographics": {
+        "telugu_speakers": 1280,
+        "hindi_speakers": 1420,
+        "gender_balance": "Approx 52% Female, 48% Male",
+        "geographic_coverage": "Andhra Pradesh (13 districts) & Telangana (10 districts), North India (UP, Bihar, MP, Delhi, Rajasthan)"
+      },
+      "splits": {
+        "train": "80%",
+        "valid": "10%",
+        "test": "10%",
+        "speaker_disjoint": true
+      },
+      "license": {
+        "type": "MIT",
+        "commercial_use_permitted": true,
+        "attribution_required": true,
+        "url": "https://raw.githubusercontent.com/AI4Bharat/indicwav2vec/main/LICENSE"
+      },
+      "repository_url": "https://huggingface.co/datasets/ai4bharat/kathbath",
+      "suitability_for_vaakya": "Excellent (Primary Training Corpus). Real mobile recordings match the exact input acoustics of Vaakya's voice messaging assistant on smartphones."
+    },
+    {
+      "id": "ai4bharat-indicvoices",
+      "name": "AI4Bharat IndicVoices",
+      "curator": "AI4Bharat / Bhashini / National Language Translation Mission",
+      "primary_languages": ["te", "hi", "ta", "mr", "gu", "kn", "ml", "pa", "or", "as", "bn", "ur", "bho", "doi", "mai", "sat", "mni", "ne", "ks", "kok", "sd", "sa"],
+      "telugu_hours": 148.5,
+      "hindi_hours": 172.0,
+      "total_hours": 3300.0,
+      "audio_format": {
+        "sample_rate": 16000,
+        "bit_depth": 16,
+        "channels": 1,
+        "format": "WAV / FLAC"
+      },
+      "acoustic_conditions": "Multi-genre corpus containing read speech (40%), conversational spontaneous dialogues (35%), and extempore monologues (25%) collected across 145 Indian districts.",
+      "speaker_demographics": {
+        "telugu_speakers": 1650,
+        "hindi_speakers": 1890,
+        "gender_balance": "50% Female, 50% Male",
+        "geographic_coverage": "Rayalaseema, Coastal Andhra, Telangana dialects."
+      },
+      "splits": {
+        "train": "80%",
+        "valid": "10%",
+        "test": "10%",
+        "speaker_disjoint": true
+      },
+      "license": {
+        "type": "Creative Commons Attribution 4.0 International (CC-BY 4.0)",
+        "commercial_use_permitted": true,
+        "attribution_required": true,
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "repository_url": "https://indicvoices.ai4bharat.org",
+      "suitability_for_vaakya": "High (Conversational Alignment). The spontaneous dialogue component captures natural conversational phrasing like 'ela unnav', 'chusthunna', and daily colloquialisms."
+    },
+    {
+      "id": "mozilla-common-voice",
+      "name": "Mozilla Common Voice (v17.0 / v18.0)",
+      "curator": "Mozilla Foundation & Global Open Source Volunteers",
+      "primary_languages": ["te", "hi", "en"],
+      "telugu_hours": 26.4,
+      "hindi_hours": 34.2,
+      "total_hours": 60.6,
+      "audio_format": {
+        "sample_rate": 48000,
+        "bit_depth": 16,
+        "channels": 1,
+        "format": "MP3 (requires resampling to 16kHz WAV)"
+      },
+      "acoustic_conditions": "Web and mobile microphone recordings with varied noise, varying client hardware, and variable room acoustics.",
+      "speaker_demographics": {
+        "telugu_speakers": 312,
+        "hindi_speakers": 480,
+        "gender_balance": "Varied, self-reported",
+        "geographic_coverage": "Global diaspora & native speakers"
+      },
+      "splits": {
+        "train": "validated_train",
+        "valid": "validated_dev",
+        "test": "validated_test",
+        "speaker_disjoint": true
+      },
+      "license": {
+        "type": "Creative Commons Zero (CC0 1.0 Universal - Public Domain)",
+        "commercial_use_permitted": true,
+        "attribution_required": false,
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "repository_url": "https://commonvoice.mozilla.org",
+      "suitability_for_vaakya": "Medium-High. High acoustic variation is beneficial for generalization, but total hours for Telugu are lower than Kathbath."
+    },
+    {
+      "id": "openslr-66-telugu",
+      "name": "OpenSLR 66: High Quality Telugu Speech Corpus",
+      "curator": "Google LLC / OpenSLR",
+      "primary_languages": ["te"],
+      "telugu_hours": 15.6,
+      "hindi_hours": 0.0,
+      "total_hours": 15.6,
+      "audio_format": {
+        "sample_rate": 16000,
+        "bit_depth": 16,
+        "channels": 1,
+        "format": "WAV (Linear PCM)"
+      },
+      "acoustic_conditions": "Studio-grade and quiet indoor acoustic environment. Low ambient noise, clear phonetic enunciations.",
+      "speaker_demographics": {
+        "telugu_speakers": 42,
+        "hindi_speakers": 0,
+        "gender_balance": "Balanced male and female native speakers",
+        "geographic_coverage": "Standard Telugu"
+      },
+      "splits": {
+        "train": "12.5 hrs",
+        "valid": "1.5 hrs",
+        "test": "1.6 hrs",
+        "speaker_disjoint": true
+      },
+      "license": {
+        "type": "Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA 4.0)",
+        "commercial_use_permitted": true,
+        "attribution_required": true,
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "repository_url": "https://www.openslr.org/66/",
+      "suitability_for_vaakya": "High (Phonetic Baseline). Ideal for acoustic ground truth and anchor alignments of Telugu vowels, retroflex consonants, and diphthongs."
+    },
+    {
+      "id": "openslr-104-hindi",
+      "name": "OpenSLR 104: High Quality Hindi Speech Corpus",
+      "curator": "Google LLC / OpenSLR",
+      "primary_languages": ["hi"],
+      "telugu_hours": 0.0,
+      "hindi_hours": 18.2,
+      "total_hours": 18.2,
+      "audio_format": {
+        "sample_rate": 16000,
+        "bit_depth": 16,
+        "channels": 1,
+        "format": "WAV (Linear PCM)"
+      },
+      "acoustic_conditions": "Controlled studio and quiet indoor recording.",
+      "speaker_demographics": {
+        "telugu_speakers": 0,
+        "hindi_speakers": 50,
+        "gender_balance": "Balanced",
+        "geographic_coverage": "Northern India"
+      },
+      "splits": {
+        "train": "14.5 hrs",
+        "valid": "1.8 hrs",
+        "test": "1.9 hrs",
+        "speaker_disjoint": true
+      },
+      "license": {
+        "type": "Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA 4.0)",
+        "commercial_use_permitted": true,
+        "attribution_required": true,
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "repository_url": "https://www.openslr.org/104/",
+      "suitability_for_vaakya": "High (Phonetic Baseline for Hindi)."
+    },
+    {
+      "id": "google-fleurs",
+      "name": "Google FLEURS (Few-shot Learning Evaluation of Universal Representations of Speech)",
+      "curator": "Google Research",
+      "primary_languages": ["te-IN", "hi-IN", "en-IN"],
+      "telugu_hours": 12.0,
+      "hindi_hours": 12.0,
+      "total_hours": 24.0,
+      "audio_format": {
+        "sample_rate": 16000,
+        "bit_depth": 16,
+        "channels": 1,
+        "format": "WAV"
+      },
+      "acoustic_conditions": "Clean mobile and desktop microphone recordings from native speakers reading parallel Wiki sentences.",
+      "speaker_demographics": {
+        "telugu_speakers": 60,
+        "hindi_speakers": 60,
+        "gender_balance": "50% Male, 50% Female",
+        "geographic_coverage": "Native Indian speakers"
+      },
+      "splits": {
+        "train": "10.0 hrs",
+        "valid": "1.0 hr",
+        "test": "1.0 hr",
+        "speaker_disjoint": true
+      },
+      "license": {
+        "type": "Creative Commons Attribution 4.0 International (CC-BY 4.0)",
+        "commercial_use_permitted": true,
+        "attribution_required": true,
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "repository_url": "https://huggingface.co/datasets/google/fleurs",
+      "suitability_for_vaakya": "Excellent Benchmark Corpus. Standard cross-lingual benchmark for testing zero-shot and fine-tuned ASR models."
+    }
+  ],
+  "curation_summary": {
+    "total_telugu_hours_available": 302.7,
+    "total_hindi_hours_available": 338.9,
+    "primary_recommended_training_set": "AI4Bharat Kathbath (Telugu + Hindi) supplemented with OpenSLR 66/104 clean anchors",
+    "primary_recommended_evaluation_set": "Google FLEURS + Kathbath Held-Out Test + Vaakya Conversational Voice Corpus"
+  }
+}

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.vaakya.app.MainActivity">
+
+    <!-- Telugu (te_IN) Subtype (Default) -->
+    <subtype
+        android:label="@string/subtype_telugu"
+        android:imeSubtypeLocale="te_IN"
+        android:imeSubtypeMode="keyboard"
+        android:isAsciiCapable="false" />
+
+    <!-- Hindi (hi_IN) Subtype -->
+    <subtype
+        android:label="@string/subtype_hindi"
+        android:imeSubtypeLocale="hi_IN"
+        android:imeSubtypeMode="keyboard"
+        android:isAsciiCapable="false" />
+
+    <!-- English (en_IN) Subtype -->
+    <subtype
+        android:label="@string/subtype_english"
+        android:imeSubtypeLocale="en_IN"
+        android:imeSubtypeMode="keyboard"
+        android:isAsciiCapable="true" />
+</input-method>

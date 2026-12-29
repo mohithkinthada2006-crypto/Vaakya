@@ -5,7 +5,8 @@
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test tests/parser.test.js tests/matcher.test.js tests/api.test.js tests/extension-helpers.test.js"
+    "test": "node --test tests/parser.test.js tests/matcher.test.js tests/api.test.js tests/extension-helpers.test.js tests/asr.test.js",
+    "benchmark": "node asr/benchmark/run-benchmark.js"
   },
   "keywords": [
     "voice",

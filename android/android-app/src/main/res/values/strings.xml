@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">Vaakya</string>
+    <string name="app_tagline">Voice Typing &amp; Formal Messages</string>
+
+    <string name="mode_dictation">Dictation</string>
+    <string name="mode_formal">Formal Message</string>
+
+    <string name="spoken_speech_title">Spoken Speech</string>
+    <string name="formal_message_title">Formal Polished Message</string>
+
+    <string name="mic_idle">Tap mic to speak</string>
+    <string name="mic_recording">Listening…</string>
+    <string name="mic_stop">Stop</string>
+
+    <string name="btn_clear">Clear</string>
+    <string name="btn_copy">Copy</string>
+    <string name="btn_share">Share</string>
+    <string name="btn_retry">Retry</string>
+
+    <string name="refine_shorter">Make shorter</string>
+    <string name="refine_politer">More polite</string>
+    <string name="refine_formal">More formal</string>
+
+    <string name="copied_toast">Copied to clipboard!</string>
+    <string name="cleared_toast">Cleared!</string>
+    <string name="mic_permission_required">Microphone permission is required to use speech recognition.</string>
+
+    <string name="keyboard_name">Vaakya Keyboard</string>
+    <string name="subtype_telugu">తెలుగు (Telugu - Vaakya)</string>
+    <string name="subtype_hindi">हिन्दी (Hindi - Vaakya)</string>
+    <string name="subtype_english">English (India - Vaakya)</string>
+    <string name="kbd_setup_title">Enable Vaakya Keyboard</string>
+    <string name="kbd_setup_subtitle">Type with your voice directly inside WhatsApp, Instagram, Gmail, and SMS.</string>
+    <string name="btn_enable_keyboard">1. Enable in Settings</string>
+    <string name="btn_select_keyboard">2. Switch Active Keyboard</string>
+</resources>

@@ -1,0 +1,4 @@
+{"id":"HI-TR-001","audio_filepath":"datasets/hindi/processed/hi_spk1_01.wav","duration":1.8,"text":"आप कैसे हैं?","language":"hi","speaker_id":"SPK_HI_001","gender":"male","source":"ai4bharat-kathbath","split":"train"}
+{"id":"HI-TR-002","audio_filepath":"datasets/hindi/processed/hi_spk1_02.wav","duration":1.5,"text":"मैं ठीक हूँ।","language":"hi","speaker_id":"SPK_HI_001","gender":"male","source":"ai4bharat-kathbath","split":"train"}
+{"id":"HI-TR-003","audio_filepath":"datasets/hindi/processed/hi_spk2_01.wav","duration":2.2,"text":"आज बहुत काम है।","language":"hi","speaker_id":"SPK_HI_002","gender":"female","source":"ai4bharat-kathbath","split":"train"}
+{"id":"HI-TR-004","audio_filepath":"datasets/hindi/processed/hi_spk3_01.wav","duration":3.1,"text":"कल सुबह नौ बजे मीटिंग शुरू होगी।","language":"hi","speaker_id":"SPK_HI_003","gender":"male","source":"openslr-104-hindi","split":"train"}

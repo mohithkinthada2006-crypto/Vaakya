@@ -1,0 +1,13 @@
+[
+  {
+    "id": "TE-MIX-001",
+    "audio_path": "audio/te_mix_001.wav",
+    "language": "te-IN",
+    "transcript": "Meeting ఎప్పుడు ఉంది?",
+    "speaker_id": "SPK-MIX-201",
+    "gender": "male",
+    "recording_conditions": "indoor_mobile",
+    "source": "Vaakya-Benchmark",
+    "license": "CC-BY-4.0"
+  }
+]

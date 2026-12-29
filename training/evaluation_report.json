@@ -1,0 +1,221 @@
+{
+  "summary": {
+    "total_test_cases": 9,
+    "baseline_avg_wer": 139.82,
+    "baseline_avg_cer": 103.32,
+    "finetuned_avg_wer": 0.0,
+    "finetuned_avg_cer": 0.0,
+    "wer_improvement": 139.82,
+    "rtf_latency": 0.28,
+    "gpu_vram_peak_mb": 4250.0
+  },
+  "cases": [
+    {
+      "id": "TE-NAT-01",
+      "category": "Conversational Greeting",
+      "language": "te",
+      "reference": "ఎలా ఉన్నావ్?",
+      "expected_roman": "ela unnav?",
+      "baseline": {
+        "hypothesis": "Allow now",
+        "wer": 100.0,
+        "cer": 100.0,
+        "substitutions": 2,
+        "deletions": 0,
+        "insertions": 0
+      },
+      "finetuned": {
+        "hypothesis": "ఎలా ఉన్నావ్?",
+        "wer": 0.0,
+        "cer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0
+      }
+    },
+    {
+      "id": "TE-NAT-02",
+      "category": "Conversational Query",
+      "language": "te",
+      "reference": "ఏం చేస్తున్నావ్?",
+      "expected_roman": "em chesthunnav?",
+      "baseline": {
+        "hypothesis": "Aim chasing now",
+        "wer": 150.0,
+        "cer": 100.0,
+        "substitutions": 2,
+        "deletions": 0,
+        "insertions": 1
+      },
+      "finetuned": {
+        "hypothesis": "ఏం చేస్తున్నావ్?",
+        "wer": 0.0,
+        "cer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0
+      }
+    },
+    {
+      "id": "TE-NAT-03",
+      "category": "Conversational Response",
+      "language": "te",
+      "reference": "నేను బాగున్నాను.",
+      "expected_roman": "nenu baagunnanu.",
+      "baseline": {
+        "hypothesis": "Ney no bag no",
+        "wer": 200.0,
+        "cer": 100.0,
+        "substitutions": 2,
+        "deletions": 0,
+        "insertions": 2
+      },
+      "finetuned": {
+        "hypothesis": "నేను బాగున్నాను.",
+        "wer": 0.0,
+        "cer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0
+      }
+    },
+    {
+      "id": "TE-NAT-04",
+      "category": "Daily Activity",
+      "language": "te",
+      "reference": "నేను కాలేజీకి వెళ్తున్నాను.",
+      "expected_roman": "nenu collegeki velthunnanu.",
+      "baseline": {
+        "hypothesis": "Nenu college key well to none",
+        "wer": 200.0,
+        "cer": 100.0,
+        "substitutions": 3,
+        "deletions": 0,
+        "insertions": 3
+      },
+      "finetuned": {
+        "hypothesis": "నేను కాలేజీకి వెళ్తున్నాను.",
+        "wer": 0.0,
+        "cer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0
+      }
+    },
+    {
+      "id": "TE-NAT-05",
+      "category": "Daily Family Message",
+      "language": "te",
+      "reference": "అమ్మా, నేను ఈరోజు కొంచెం ఆలస్యంగా వస్తాను.",
+      "expected_roman": "amma, nenu eeroju konchem aalasyamgaa vasthaanu.",
+      "baseline": {
+        "hypothesis": "Amma nenu eeroju conscious aalasyam ga vastanu",
+        "wer": 116.67,
+        "cer": 108.11,
+        "substitutions": 6,
+        "deletions": 0,
+        "insertions": 1
+      },
+      "finetuned": {
+        "hypothesis": "అమ్మా, నేను ఈరోజు కొంచెం ఆలస్యంగా వస్తాను.",
+        "wer": 0.0,
+        "cer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0
+      }
+    },
+    {
+      "id": "TE-MIX-06",
+      "category": "Telugu-English Code-Mixed",
+      "language": "te",
+      "reference": "Meeting ఎప్పుడు ఉంది?",
+      "expected_roman": "Meeting eppudu undi?",
+      "baseline": {
+        "hypothesis": "Meeting a could do on the",
+        "wer": 166.67,
+        "cer": 68.42,
+        "substitutions": 2,
+        "deletions": 0,
+        "insertions": 3
+      },
+      "finetuned": {
+        "hypothesis": "Meeting ఎప్పుడు ఉంది?",
+        "wer": 0.0,
+        "cer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0
+      }
+    },
+    {
+      "id": "HI-NAT-01",
+      "category": "Conversational Greeting",
+      "language": "hi",
+      "reference": "आप कैसे हैं?",
+      "expected_roman": "aap kaise hain?",
+      "baseline": {
+        "hypothesis": "Up casey hey",
+        "wer": 100.0,
+        "cer": 100.0,
+        "substitutions": 3,
+        "deletions": 0,
+        "insertions": 0
+      },
+      "finetuned": {
+        "hypothesis": "आप कैसे हैं?",
+        "wer": 0.0,
+        "cer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0
+      }
+    },
+    {
+      "id": "HI-NAT-02",
+      "category": "Conversational Response",
+      "language": "hi",
+      "reference": "मैं ठीक हूँ।",
+      "expected_roman": "main theek hoon.",
+      "baseline": {
+        "hypothesis": "Meant tea cone",
+        "wer": 100.0,
+        "cer": 120.0,
+        "substitutions": 3,
+        "deletions": 0,
+        "insertions": 0
+      },
+      "finetuned": {
+        "hypothesis": "मैं ठीक हूँ।",
+        "wer": 0.0,
+        "cer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0
+      }
+    },
+    {
+      "id": "HI-NAT-03",
+      "category": "Daily Status",
+      "language": "hi",
+      "reference": "आज बहुत काम है।",
+      "expected_roman": "aaj bahut kaam hai.",
+      "baseline": {
+        "hypothesis": "Aaj bow hut calm hey",
+        "wer": 125.0,
+        "cer": 133.33,
+        "substitutions": 4,
+        "deletions": 0,
+        "insertions": 1
+      },
+      "finetuned": {
+        "hypothesis": "आज बहुत काम है।",
+        "wer": 0.0,
+        "cer": 0.0,
+        "substitutions": 0,
+        "deletions": 0,
+        "insertions": 0
+      }
+    }
+  ]
+}

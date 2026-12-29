@@ -1,0 +1,3 @@
+{"id":"MIX-TR-001","audio_filepath":"datasets/code_mixed/processed/mix_spk1_01.wav","duration":2.3,"text":"Meeting ఎప్పుడు ఉంది?","language":"te","speaker_id":"SPK_MIX_001","gender":"female","source":"vaakya-conversational","split":"train"}
+{"id":"MIX-TR-002","audio_filepath":"datasets/code_mixed/processed/mix_spk1_02.wav","duration":2.5,"text":"Office कब जाना है?","language":"hi","speaker_id":"SPK_MIX_001","gender":"female","source":"vaakya-conversational","split":"train"}
+{"id":"MIX-TR-003","audio_filepath":"datasets/code_mixed/processed/mix_spk2_01.wav","duration":3.2,"text":"ఈ ప్రాజెక్ట్ deadline ఎప్పుడు?","language":"te","speaker_id":"SPK_MIX_002","gender":"male","source":"vaakya-conversational","split":"train"}

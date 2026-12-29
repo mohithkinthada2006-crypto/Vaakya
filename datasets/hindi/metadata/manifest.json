@@ -1,0 +1,13 @@
+[
+  {
+    "id": "HI-001",
+    "audio_path": "audio/hi_001.wav",
+    "language": "hi-IN",
+    "transcript": "आप कैसे हैं?",
+    "speaker_id": "SPK-HI-301",
+    "gender": "female",
+    "recording_conditions": "indoor_mobile",
+    "source": "Vaakya-Benchmark",
+    "license": "CC-BY-4.0"
+  }
+]

@@ -12,17 +12,20 @@ const { parseProfile } = require('./parser');
 const { matchSchemes } = require('./schemes');
 const { ensureHistoryFile, getHistory, addHistory, deleteHistory } = require('./history');
 const { rewriteMessage } = require('./rewriter');
+const { AsrFactory } = require('../asr/factory');
+const { IndicTransliterator } = require('../asr/transliteration/indic-transliterator');
 
 const app = express();
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 const LLM_API_KEY = process.env.LLM_API_KEY || '';
+const transliterator = new IndicTransliterator();
 
 // Initialize history storage
 ensureHistoryFile();
 
-// Middleware
-app.use(express.json({ limit: '50kb' }));
-app.use(express.urlencoded({ extended: false }));
+// Middleware (10MB limit to support audio buffers)
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: false, limit: '10mb' }));
 
 // Serve static frontend files from /web
 app.use(express.static(path.join(__dirname, '..', 'web')));
@@ -178,6 +181,103 @@ app.post('/api/rewrite', async (req, res) => {
   } catch (err) {
     console.error('Error in /api/rewrite:', err);
     res.status(500).json({ error: 'Failed to process rewrite request', message: err.message });
+  }
+});
+
+// POST /api/speech/bhashini (Backend Speech Proxy keeping credentials secure)
+app.post('/api/speech/bhashini', async (req, res) => {
+  try {
+    const { pipelineTasks, inputData } = req.body || {};
+    const bhashiniApiKey = process.env.BHASHINI_API_KEY || '';
+    const bhashiniUserId = process.env.BHASHINI_USER_ID || '';
+
+    if (!bhashiniApiKey) {
+      return res.status(200).json({
+        pipelineResponse: [
+          {
+            output: [
+              {
+                source: "Bhashini proxy active. Configure BHASHINI_API_KEY on server for live ULCA compute."
+              }
+            ]
+          }
+        ]
+      });
+    }
+
+    // Forward to Dhruva Bhashini endpoint
+    const response = await fetch('https://dhruva-api.bhashini.gov.in/services/inference/pipeline', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': bhashiniApiKey,
+        'userId': bhashiniUserId
+      },
+      body: JSON.stringify({ pipelineTasks, inputData })
+    });
+
+    const data = await response.json();
+    res.json(data);
+  } catch (err) {
+    console.error('Error in /api/speech/bhashini:', err);
+    res.status(500).json({ error: 'Bhashini proxy error', message: err.message });
+  }
+});
+
+// GET /api/asr/providers - List supported ASR providers & capabilities
+app.get('/api/asr/providers', (req, res) => {
+  res.json({
+    status: 'success',
+    providers: AsrFactory.getAvailableProviders()
+  });
+});
+
+// POST /api/asr/transliterate - High-fidelity Roman transliteration preserving English
+app.post('/api/asr/transliterate', (req, res) => {
+  try {
+    const { text, language, style } = req.body || {};
+    if (!text || typeof text !== 'string') {
+      return res.status(400).json({ error: 'Text is required and must be a string' });
+    }
+    const lang = (language || 'te-IN').split('-')[0].toLowerCase();
+    const targetStyle = style || 'roman';
+    const transliterated = targetStyle === 'roman'
+      ? transliterator.toRoman(text, lang)
+      : text;
+
+    res.json({
+      success: true,
+      original: text,
+      text: transliterated,
+      style: targetStyle,
+      language: lang
+    });
+  } catch (err) {
+    console.error('Error in /api/asr/transliterate:', err);
+    res.status(500).json({ error: 'Transliteration error', message: err.message });
+  }
+});
+
+// POST /api/asr/transcribe - Multilingual Speech-to-Text inference
+app.post('/api/asr/transcribe', async (req, res) => {
+  try {
+    const { audio, language, provider, autoDetectLanguage, sampleRate } = req.body || {};
+    if (!audio) {
+      return res.status(400).json({ error: 'Audio data is required' });
+    }
+    const activeProviderId = provider || process.env.DEFAULT_ASR_PROVIDER || 'bhashini_indic';
+    const asrProvider = AsrFactory.createProvider(activeProviderId);
+
+    const result = await asrProvider.transcribe(audio, {
+      language: language || 'te-IN',
+      autoDetectLanguage: Boolean(autoDetectLanguage),
+      sampleRate: sampleRate || 16000
+    });
+
+    res.json(result);
+  } catch (err) {
+    console.error('Error in /api/asr/transcribe:', err);
+    res.status(500).json({ error: 'ASR transcription error', message: err.message });
   }
 });
 
